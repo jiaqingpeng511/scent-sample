@@ -1055,12 +1055,13 @@ const studioOpen = (() => {
           state.textContent='';
           let issue='';
           const loading=paragraph('正在结合曲风和歌词细调…','pending');
+          const slow=setTimeout(()=>{loading.textContent='云端还在分析，你可以先调整配方。'},6500);
           try{
             const result=await data.refine(active);
             if(!active())return;
             if(result?.issue)issue=result.issue;
             else if(result){chat.replaceChildren();displayAdvice(result,true);return}
-          }catch{}finally{loading.remove()}
+          }catch{}finally{clearTimeout(slow);loading.remove()}
           if(!active())return;
           state.textContent=issue||'暂时没收到云端分析，配方已保留。';
           const retry=document.createElement('button');

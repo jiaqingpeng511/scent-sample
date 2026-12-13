@@ -198,7 +198,7 @@ async function compose(scene,signal,recording={}){
  if(!scene&&readings.has(key))return readings.get(key);
  const url=await connect();
  if(!url){probe=null;return {issue:'两条分析线路都未连通，请切换网络后重试。'}}
- const timeout=deadline(signal,scene?16000:18000);
+ const timeout=deadline(signal,scene?22000:35000);
  const options={method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=UTF-8'},signal:timeout,
  body:JSON.stringify({song:trackContext,notes,scene,history,...recording})};
  let r;
