@@ -315,7 +315,24 @@ const studioOpen = (() => {
   el('clearChoices').onclick=()=>{resetPicks();refreshDraft()};
   for(const id of ['stickerSet','posterTheme'])el(id).onchange=resetPicks;
   library.ontoggle=syncPicks;
+  let materials;
+  function loadMaterials(){
+    if(!materials){
+      materials=Promise.all(['pressing','cafe','collage','ephemera','memories','album-art'].map(name=>new Promise((resolve,reject)=>{
+        const script=document.createElement('script');
+        script.async=false;
+        script.src='assets/'+name+'.js';
+        script.onload=resolve;script.onerror=reject;
+        document.head.append(script);
+      }))).then(()=>true,()=>false);
+    }
+    return materials;
+  }
+  form.addEventListener('click',e=>{
+    if(e.target.closest('#mixOpen,#song-formula button'))loadMaterials();
+  },true);
   async function initStickers(){
+    if(!await loadMaterials()){status.textContent='海报素材未能载入，请刷新页面后重试。';return}
     if(!grid.children.length){
       await Promise.all(collageSheets.slice(1,11).map(img=>img.decode()));
       if(!grid.children.length)names.forEach((_,id)=>grid.append(tile(id,()=>{
@@ -547,6 +564,7 @@ const studioOpen = (() => {
     clearTimeout(draftTimer);
     if(el('liveDesign').hidden||el('compose').hidden)return;
     draftTimer=setTimeout(async()=>{
+      if(!await loadMaterials()||job!==revision)return;
       await Promise.allSettled([loadTitleFaces(),document.fonts.load('36px Cormorant'),document.fonts.load('38px PosterCN'),document.fonts.load('80px Allura'),artPending,...snaps.map(s=>s.pending),...collageSheets.map(img=>img.decode()),window.cafeArt.decode(),document.fonts.load('100px PosterDisplay')]);
       if(el('compose').hidden||el('liveDesign').hidden)return;
       let qr;
@@ -564,6 +582,7 @@ const studioOpen = (() => {
   form.onsubmit = async event => {
     event.preventDefault();
     if(!el('importSong').hidden||el('previewCard').hidden)return;
+    if(!await loadMaterials()){status.textContent='海报素材未能载入，请刷新页面后重试。';return}
     if(artPending)await artPending;
     await Promise.all(snaps.map(slot=>slot.pending));
     let qr;
@@ -921,7 +940,18 @@ const studioOpen = (() => {
       const link=found.link||song.trackViewUrl||'';
       if(job!==request)return;
       const data=await window.scentPair.make(song,job.signal);
-      if(job===request)compose(data,link);
+      if(job===request){
+        compose(data,link);
+        const watch=new AbortController();
+        const stop=()=>watch.abort();
+        for(const event of ['pointerdown','keydown','input','click']) document.addEventListener(event,stop,{capture:true,signal:watch.signal});
+        const active=()=>!watch.signal.aborted&&session===data.session&&!request&&!el('compose').hidden;
+        data.refine(active).then(result=>{
+          if(!result||!active())return;
+          chat.replaceChildren();
+          displayAdvice(result,true);
+        }).finally(stop);
+      }
     }catch(error){
       if(job===request)status.textContent=job.signal.aborted?'读取超时，请重试。':error.message;
     }finally{

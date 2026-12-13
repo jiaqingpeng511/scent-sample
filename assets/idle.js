@@ -49,9 +49,10 @@
     item.bottle.style.removeProperty('--lean')
     item.gleam.style.opacity=0
   }
+  const mobile=matchMedia('(max-width: 760px)')
   function tick(now){
     frame=requestAnimationFrame(tick)
-    if(now-last<30)return
+    if(now-last<(mobile.matches?48:30))return
     const dt=Math.min(.06,(now-last)/1000)
     last=now;clock+=dt
     for(const item of items){
@@ -68,6 +69,7 @@
       const phase=clock*1.72
       bottle.style.setProperty('--float',(-bottle.offsetHeight*.052*Math.sin(phase))+'px')
       bottle.style.setProperty('--lean',(2.3*Math.sin(phase+.35))+'deg')
+      if(mobile.matches){gleam.style.opacity=0;continue}
       const pos=(clock%5.6)/5.6
       gradient.setAttribute('gradientTransform','translate('+(615+965*pos)+' 350)')
       gleam.style.opacity=Math.sin(pos*Math.PI)

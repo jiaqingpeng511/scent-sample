@@ -19,9 +19,10 @@ function plan(){
 }
 async function audio(url,signal){
  if(!url||!/^https:\/\/[\w.-]+\.itunes\.apple\.com\//.test(url))return;
- const r=await fetch(url,{signal:AbortSignal.any([signal,AbortSignal.timeout(8500)])});
+ const r=await fetch(url,{signal:AbortSignal.any([signal,AbortSignal.timeout(3000)])});
  if(!r.ok)return;
  const ctx=new OfflineAudioContext(1,1,16000),buf=await ctx.decodeAudioData(await r.arrayBuffer());
+ if(signal.aborted)return;
  const x=buf.getChannelData(0),vol=[];let hf=0,bass=0,total=0,low=0;
  for(let i=1;i+320<x.length&&i<480000;i+=320){
   let power=0;
@@ -35,14 +36,17 @@ async function audio(url,signal){
  dims.forEach((v,i)=>{words(axes[i][0],v*.14);words(axes[i][1],-v*.14)});
  parts[0]+=Math.round(dims[0]*4+dims[2]*2);parts[2]+=Math.round(dims[1]*5);parts[1]=100-parts[0]-parts[2];return dims;
 }
+const lookupCache=new Map();
 function lookup(params,signal){
+ const query=JSON.stringify(params);
+ if(lookupCache.has(query))return Promise.resolve(structuredClone(lookupCache.get(query)));
  return new Promise((resolve,reject)=>{
  const key='song'+crypto.getRandomValues(new Uint32Array(2)).join('');
  const script=document.createElement('script');
  const end=()=>{clearTimeout(timer);script.remove();delete window[key];signal.removeEventListener('abort',fail)};
  const fail=()=>{end();reject(Error('未找到歌曲，请输入歌名和歌手，或选择自己调香。'))};
- const timer=setTimeout(fail,10500);signal.addEventListener('abort',fail,{once:true});
- window[key]=data=>{end();resolve(data.results||[])};
+ const timer=setTimeout(fail,4500);signal.addEventListener('abort',fail,{once:true});
+ window[key]=data=>{end();if(data.results?.length){if(lookupCache.size>=40)lookupCache.clear();lookupCache.set(query,structuredClone(data.results))}resolve(data.results||[])};
  script.onerror=fail;
  script.src='https://itunes.apple.com/'+(params.id?'lookup':'search')+'?'+new URLSearchParams({...params,callback:key});
  document.head.append(script);
@@ -85,6 +89,7 @@ async function search(input,signal){
  }
  const singers=artist?.split(/\s*[/／]\s*/).filter(Boolean)||[];
  artist=singers[0];
+ if(hit?.[2]&&clean(title)===clean(hit[0])&&same(artist,hit[1]))params={id:hit[2],country:'tw'};
  if(title)term=[title,artist].filter(Boolean).join(' ');
  if(!params&&!term)throw Error('这条短链接没有带出歌名，请在链接前补上歌名，或粘贴完整分享文字。');
  const cn=/[一-鿿]/.test(term),regions=cn?['tw','hk','us']:['us','gb'];
@@ -108,7 +113,7 @@ async function search(input,signal){
  if(params||candidates.length&&(!artist||same(artist,candidates[0].artistName)))break;
  }
  if(hit?.[2]&&!candidates.some(x=>x.trackId===hit[2])){
- const backup=await lookup({id:hit[2],country:'tw'},signal).catch(()=>[]);
+ const backup=params?[]:await lookup({id:hit[2],country:'tw'},signal).catch(()=>[]);
  candidates.unshift({collectionName:hit[3]||'David Tao',primaryGenreName:'華語流行樂',...backup[0],trackName:hit[0],artistName:hit[1],trackId:hit[2]});
  }
  if(!candidates.length&&title&&artist)candidates.push({trackName:title,artistName:singers.join(' / '),trackId:0});
@@ -152,7 +157,7 @@ async function make(song,signal){
  if(blues&&rock){words('葡萄柚 黑胡椒 烟茶 雪松',.44);words('雪松 烟茶',.45);parts=[28,34,38]}
  const coverTask=(async()=>{
  let cover='';
- try{const r=await fetch(song.artworkUrl100.replace('100x100bb','500x500bb'),{signal:AbortSignal.any([signal,AbortSignal.timeout(4000)])});if(r.ok)cover=URL.createObjectURL(await r.blob())}catch{}
+ try{const r=await fetch(song.artworkUrl100.replace('100x100bb','500x500bb'),{signal:AbortSignal.any([signal,AbortSignal.timeout(2200)])});if(r.ok)cover=URL.createObjectURL(await r.blob())}catch{}
  return cover;
  })();
  let dims;
@@ -174,14 +179,19 @@ async function make(song,signal){
  if(signal.aborted)throw Error('取消');
  trackContext=[artist,name,genre,album,year,chosen?.hits?.join(" "),dims?dims[0]>.25?'明亮':'柔和':''].filter(Boolean).join('，');
 
- const [ai,cover]=await Promise.all([compose('',signal),coverTask]);
- if(signal.aborted)throw Error('取消');
- if(ai){
- prose=ai.story;
+ const pending=compose('',signal);
+ const cover=await coverTask;
+ const id=generation;
+ const refine=async active=>{
+ const ai=await pending;
+ if(!ai||id!==generation||signal.aborted||!active())return null;
  words(ai.prefer.join(' '),(blues&&rock) ? .08 : .22);
- }
+ initial=scores.slice();lastStory=ai.story;
+ return {...plan(),cloud:true,prose:ai.story};
+ };
+ if(signal.aborted)throw Error('取消');
  initial=scores.slice();initialParts=parts.slice();lastStory=prose;
- return {...plan(),cloud:!!ai,prose,name,artist,album,genre,year,cover,session:String(song.trackId),meta:[artist,name,album?'《'+album+'》':'',genre,year].filter(Boolean).join(' · ')};
+ return {...plan(),refine,prose,name,artist,album,genre,year,cover,session:String(song.trackId),meta:[artist,name,album?'《'+album+'》':'',genre,year].filter(Boolean).join(' · ')};
 }
 function semantic(v,k){
  if(v.length!==60)return;
