@@ -861,7 +861,7 @@ const studioOpen = (() => {
     if(!bottleId||restoring||!stage)return;
     const entry={id:bottleId,stage,at:Date.now(),mixRows,plan,blend,session,trackGenre,
       data:session?scentPair.snapshot():null,meta:el('analysis').textContent,
-      chat:[...chat.children].map(n=>[n.textContent,n.classList.contains('mine')]),
+      chat:[...chat.children].filter(n=>!n.classList.contains("pending")).map(n=>[n.textContent,n.classList.contains('mine')]),
       name:songInput.value,url:track.value,notes:notes.map(n=>n.value),title:perfume.value,
       hint:perfume.placeholder,message:el('message').value,picked,variation,createdAt,
       choices:['stickerSet','photoChoice','posterTheme'].map(id=>el(id).value)};
@@ -927,7 +927,7 @@ const studioOpen = (() => {
   window.keepBlend=(rows,base)=>{
     if(restoring)return;
     if(!bottleId){
-      bottleId=crypto.randomUUID();session='';plan=base;blend=[];songInput.value=track.value=perfume.value=el('message').value='';chat.replaceChildren();
+      bottleId=(crypto.randomUUID?.()||Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'));session='';plan=base;blend=[];songInput.value=track.value=perfume.value=el('message').value='';chat.replaceChildren();
     }
     stage='mix';mixRows=rows;stash();
   };
@@ -971,7 +971,7 @@ const studioOpen = (() => {
     refreshDraft();
   };
   function compose(data,url){
-    if(!restoring){bottleId=crypto.randomUUID();stage='';mixRows=[]}
+    if(!restoring){bottleId=(crypto.randomUUID?.()||Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'));stage='';mixRows=[]}
     resetPicks();library.open=false;variation=0;el('stickerSet').value='auto';createdAt=null;el('photoChoice').value='auto';el('posterTheme').value='auto';
     snaps.forEach(slot=>slot.reset());
     showFormula([]);plan=[];blend=[];delete form.dataset.tint;
@@ -1049,21 +1049,24 @@ const studioOpen = (() => {
       const data=await window.scentPair.make(song,job.signal);
       if(job===request){
         compose(data,link);
-        state.textContent='正在细听这首歌…';
-        const watch=new AbortController();
-        const stop=()=>{
-          watch.abort();
-          if(session===data.session&&state.textContent==='正在细听这首歌…')state.textContent='';
+        const current=bottleId;
+        const active=()=>bottleId===current&&stage==='song'&&!request&&!talk.disabled&&!chat.querySelector('.mine')&&!el('compose').hidden;
+        const analyze=async()=>{
+          state.textContent='';
+          const loading=paragraph('正在分析这首歌…','pending');
+          try{
+            const result=await data.refine(active);
+            if(!active())return;
+            if(result){chat.replaceChildren();displayAdvice(result,true);return}
+          }catch{}finally{loading.remove()}
+          if(!active())return;
+          state.textContent='暂时没收到云端分析，配方已保留。';
+          const retry=document.createElement('button');
+          retry.type='button';retry.textContent='重新分析';
+          retry.onclick=()=>{if(active())analyze()};
+          state.append(' ',retry);
         };
-        for(const event of ['pointerdown','keydown','input','click']) form.addEventListener(event,e=>{
-          if(e.target.closest('button,#song-formula')||e.type==='input')stop();
-        },{capture:true,signal:watch.signal});
-        const active=()=>!watch.signal.aborted&&session===data.session&&!request&&!el('compose').hidden;
-        data.refine(active).then(result=>{
-          if(!result||!active())return;
-          chat.replaceChildren();
-          displayAdvice(result,true);
-        }).finally(stop);
+        queueMicrotask(analyze);
       }
     }catch(error){
       if(job===request)status.textContent=job.signal.aborted?'读取超时，请重试。':error.message;

@@ -17,9 +17,18 @@ function plan(){
  });
  return {recipe,notes,generated:true,analysisVersion:6};
 }
+function deadline(parent,ms){
+ const controller=new AbortController();
+ const cancel=()=>controller.abort();
+ if(parent?.aborted)cancel();
+ else parent?.addEventListener('abort',cancel,{once:true});
+ setTimeout(()=>{parent?.removeEventListener('abort',cancel);cancel()},ms);
+ return controller.signal;
+}
+const copyRows=rows=>rows.map(row=>({...row}));
 async function measureAudio(url,signal){
  if(!url||!/^https:\/\/[\w.-]+\.itunes\.apple\.com\//.test(url))return;
- const r=await fetch(url,{signal:AbortSignal.any([signal,AbortSignal.timeout(3000)])});
+ const r=await fetch(url,{signal:deadline(signal,3000)});
  if(!r.ok)return;
  const ctx=new OfflineAudioContext(1,1,16000),buf=await ctx.decodeAudioData(await r.arrayBuffer());
  if(signal.aborted)return;
@@ -75,7 +84,7 @@ function lookup(params,signal){
  const cached=JSON.parse(sessionStorage.getItem(cacheId));
  if(cached&&Date.now()-cached.time<1800000&&cached.song.trackId===Number(params.id))return Promise.resolve([cached.song]);
  }catch{}
- if(lookupCache.has(query))return Promise.resolve(structuredClone(lookupCache.get(query)));
+ if(lookupCache.has(query))return Promise.resolve(copyRows(lookupCache.get(query)));
  return new Promise((resolve,reject)=>{
  const key='song'+crypto.getRandomValues(new Uint32Array(2)).join('');
  const script=document.createElement('script');
@@ -84,7 +93,7 @@ function lookup(params,signal){
  const timer=setTimeout(fail,params.id?9000:4500);signal.addEventListener('abort',fail,{once:true});
  window[key]=data=>{end();
  if(cacheId&&data.results?.[0]?.previewUrl)try{sessionStorage.setItem(cacheId,JSON.stringify({time:Date.now(),song:data.results[0]}))}catch{}
- if(data.results?.length){if(lookupCache.size>=40)lookupCache.clear();lookupCache.set(query,structuredClone(data.results))}resolve(data.results||[])};
+ if(data.results?.length){if(lookupCache.size>=40)lookupCache.clear();lookupCache.set(query,copyRows(data.results))}resolve(data.results||[])};
  script.onerror=fail;
  script.src='https://itunes.apple.com/'+(params.id?'lookup':'search')+'?'+new URLSearchParams({...params,callback:key});
  document.head.append(script);
@@ -167,9 +176,9 @@ async function compose(scene,signal,recording={}){
  const notes=plan().recipe.map(x=>x.name);
  const key=JSON.stringify([trackContext,notes]);
  if(!scene&&readings.has(key))return readings.get(key);
- const timeout=AbortSignal.timeout(scene?14000:18000);
+ const timeout=deadline(signal,scene?18000:30000);
  const r=await fetch('https://scent-sample-api.scent-cloud-api.workers.dev/compose',{
- method:'POST',headers:{'Content-Type':'application/json'},signal:signal?AbortSignal.any([signal,timeout]):timeout,
+ method:'POST',headers:{'Content-Type':'application/json'},signal:timeout,
  body:JSON.stringify({song:trackContext,notes,scene,history,...recording})});
  if(!r.ok)return null;
  const a=await r.json();
@@ -195,7 +204,7 @@ async function make(song,signal){
  if(blues&&rock){words('葡萄柚 黑胡椒 烟茶 雪松',.44);words('雪松 烟茶',.45);parts=[28,34,38]}
  const coverTask=(async()=>{
  let cover='';
- try{const r=await fetch(song.artworkUrl100.replace('100x100bb','500x500bb'),{signal:AbortSignal.any([signal,AbortSignal.timeout(2200)])});if(r.ok)cover=URL.createObjectURL(await r.blob())}catch{}
+ try{const r=await fetch(song.artworkUrl100.replace('100x100bb','500x500bb'),{signal:deadline(signal,2200)});if(r.ok)cover=URL.createObjectURL(await r.blob())}catch{}
  return cover;
  })();
  let dims;
@@ -214,11 +223,12 @@ async function make(song,signal){
  ][i][v<-.22?0:v>.22?2:1]).join('、'):'';
  trackContext=[artist,name,genre,sound,album,year].filter(Boolean).join('，');
 
- const pending=compose('',signal,{title:name,artist});
+ let pending=compose('',signal,{title:name,artist});
  const cover=await coverTask;
  const id=generation;
  const refine=async active=>{
- const ai=await pending;
+ const ai=await (pending||compose('',signal,{title:name,artist}));
+ pending=null;
  if(!ai||id!==generation||signal.aborted||!active())return null;
  if(ai.prefer.length){
    scores=scores.map(x=>x*.62);
