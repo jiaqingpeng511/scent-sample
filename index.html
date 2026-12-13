@@ -2114,7 +2114,7 @@
         noteGroups[0].textContent = work.top;
         noteGroups[1].textContent = work.heart;
         noteGroups[2].textContent = work.base;
-        scentDescription.innerHTML = `Scent colour · ${work.scent.replaceAll(" / ", "<br>")}`;
+        scentDescription.innerHTML = `Scent colour · ${work.scent.split(" / ").join("<br>")}`;
         swatches.innerHTML = work.swatches.map(color => `<i style="--swatch:${color}"></i>`).join("");
 
         copy.classList.remove("is-changing");
@@ -2215,7 +2215,7 @@
     });
   </script>
   <script src="assets/qrcode.js"></script>
-  <script src="assets/library.js"></script><script src="assets/bench.js?v=11"></script><script src="assets/photography.js"></script><script src="assets/simplify.js"></script><script src="assets/scene-map.js"></script><script src="assets/sense.js?v=93"></script><script src="assets/listen.js?v=105"></script><script src="assets/studio.js?v=105"></script><script src="assets/turn.min.js?v=10"></script><script src="assets/melt.js?v=13"></script><link rel="stylesheet" href="assets/mix.css?v=12"><script src="assets/mix.js?v=21"></script><script src="assets/idle.js?v=12"></script><script>
+  <script src="assets/library.js"></script><script src="assets/bench.js?v=11"></script><script src="assets/photography.js"></script><script src="assets/simplify.js"></script><script src="assets/scene-map.js"></script><script src="assets/sense.js?v=93"></script><script src="assets/listen.js?v=106"></script><script src="assets/studio.js?v=106"></script><script src="assets/turn.min.js?v=10"></script><script src="assets/melt.js?v=13"></script><link rel="stylesheet" href="assets/mix.css?v=12"><script src="assets/mix.js?v=21"></script><script src="assets/idle.js?v=12"></script><script>
 (() => {
   const sleeve = document.querySelector('.pressing');
   const vinyl = sleeve.querySelector('.share-disc i');

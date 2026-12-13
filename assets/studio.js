@@ -348,7 +348,7 @@ const studioOpen = (() => {
   function genreMatch(){
     const texts=[el('message').value,...Array.from(chat.querySelectorAll('.mine'),n=>n.textContent).reverse(),trackGenre];
     for(const text of texts){
-      const i=albumStyles.findLastIndex(([,rx])=>rx.test(text));
+      let i=albumStyles.length-1;while(i>=0&&!albumStyles[i][1].test(text))i--;
       if(i>=0)return genreIds(i);
     }
   }
@@ -803,9 +803,9 @@ const studioOpen = (() => {
     const textures='清苦的油香 鲜甜 清苦的柑橘香 微苦的酸气 尖俏的酸气 柔甜 果酸 清甜 蜜甜 青酸 微涩的果香 奶香 花瓣的甜 微苦的花香 浓甜 杏子香 青绿的凉意 粉香 干草香 凉意 松脂香 辛甜 微苦的草香 苹果香 树脂香 青涩的乳香 草汁味 青苦 咸鲜 茶涩 微辣 辛辣 清凉的辛香 鲜辣 暖辣 浓烈的辛香 清苦 干木香 奶油般的木香 草根的土气 深厚木香 烟熏味 暖甜 焦糖香 松脂香 微凉的烟气 苦香 皮革味 奶甜 干草香 焦苦 烘烤香 烟气 坚果香 咸味 干净的皂香 潮湿的土气 淡淡的咸味 咸腥 凉意'.split(' ');
     const quality=name=>textures[scentLibrary.find(x=>x.name===name)?.id];
     if(![first,middle,last].every(quality))return '';
-    return `先是${first}的${quality(first)}，稍后才闻到${middle}的${quality(middle)}。留得最久的，是${last}的${quality(last)}。`;
+    return [first,middle,last].map(n=>n+' · '+quality(n)).join('\n');
   }
-  function songScene(data){return data.prose||''}
+  function songScene(data){return data.prose||blendImpression(data.notes)}
   function displayAdvice(data,initial){
     const recipe=data.recipe||[];
     const text=initial?songScene(data):data.prose;
@@ -932,7 +932,7 @@ const studioOpen = (() => {
     stage='mix';mixRows=rows;stash();
   };
   for(const event of ['input','change','click'])form.addEventListener(event,()=>{
-    if(stage==='card'&&(blend.length||perfume.value||songInput.value||el('message').value))queueMicrotask(stash);
+    if(stage==='card'&&(blend.length||perfume.value||songInput.value||el('message').value))Promise.resolve().then(stash);
   });
   function start(){
     bottleId='';stage='';shelf();
@@ -1054,7 +1054,7 @@ const studioOpen = (() => {
         const analyze=async()=>{
           state.textContent='';
           let issue='';
-          const loading=paragraph('正在分析这首歌…','pending');
+          const loading=paragraph('正在结合曲风和歌词细调…','pending');
           try{
             const result=await data.refine(active);
             if(!active())return;
@@ -1068,7 +1068,7 @@ const studioOpen = (() => {
           retry.onclick=()=>{if(active())analyze()};
           state.append(' ',retry);
         };
-        queueMicrotask(analyze);
+        Promise.resolve().then(analyze);
       }
     }catch(error){
       if(job===request)status.textContent=job.signal.aborted?'读取超时，请重试。':error.message;

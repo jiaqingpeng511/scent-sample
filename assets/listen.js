@@ -30,7 +30,7 @@ async function measureAudio(url,signal){
  if(!url||!/^https:\/\/[\w.-]+\.itunes\.apple\.com\//.test(url))return;
  const r=await fetch(url,{signal:deadline(signal,3000)});
  if(!r.ok)return;
- const ctx=new OfflineAudioContext(1,1,16000),buf=await ctx.decodeAudioData(await r.arrayBuffer());
+ const ctx=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,16000),buf=await ctx.decodeAudioData(await r.arrayBuffer());
  if(signal.aborted)return;
  const x=buf.getChannelData(0),vol=[];let hf=0,bass=0,total=0,low=0;
  for(let i=1;i+320<x.length&&i<480000;i+=320){
@@ -127,7 +127,7 @@ async function search(input,signal){
  if(hit&&!title)[title,artist]=hit;
  if(!term&&!title){
  try{
- const res=await fetch(link,{signal:AbortSignal.any([signal,AbortSignal.timeout(4500)] )});
+ const res=await fetch(link,{signal:deadline(signal,4500)});
  const id=res.url.match(/(?:[?&]id=|\/song\/)(\d+)/)?.[1];
  if(id){const data=await (await fetch('https://music.163.com/api/song/detail/?id='+id+'&ids=%5B'+id+'%5D',{signal})).json();
  title=data.songs[0].name;artist=data.songs[0].artists[0].name}
@@ -199,9 +199,17 @@ async function compose(scene,signal,recording={}){
  const url=await connect();
  if(!url){probe=null;return {issue:'两条分析线路都未连通，请切换网络后重试。'}}
  const timeout=deadline(signal,scene?16000:18000);
- const r=await fetch(url,{
- method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=UTF-8'},signal:timeout,
- body:JSON.stringify({song:trackContext,notes,scene,history,...recording})});
+ const options={method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=UTF-8'},signal:timeout,
+ body:JSON.stringify({song:trackContext,notes,scene,history,...recording})};
+ let r;
+ try{r=await fetch(url,options)}catch(error){
+   if(timeout.aborted)throw error;
+ }
+ if(!r||r.status>=500){
+   const backup=routes.find(x=>x!==url);
+   r=await fetch(backup,options);
+   if(r.ok){probe=Promise.resolve(backup);probeAt=Date.now()}
+ }
  if(!r.ok){
    probe=null;
    return {issue:r.status===429?'请求较多，请稍等一分钟再试。':'云端暂时未能完成分析，请重试。'};
@@ -244,7 +252,12 @@ async function make(song,signal){
  let chosen=sense.ranked.find(x=>x.hits.length);
  if(!chosen&&sense.ranked[0]?.score>.48)chosen=sense.ranked[0];
  if(chosen)words(chosen.notes,dims ? .07 : .18);
- const prose='';
+ const [opening,heart,base]=plan().notes;
+ const prose=dims?[
+   dims[0]<-.12?'音色偏暗':dims[0]>.12?'高音很亮':'高低音色相对均衡',
+   dims[2]>.22?'声音一下接一下，起落很密':dims[2]<-.22?'每一下起音之间都留着空隙':'起音的疏密适中',
+   dims[3]>.22?'强弱反差很大':dims[3]<-.22?'力度变化很小':'',
+ ].filter(Boolean).join('，')+'。'+(dims[1]>.2?'低音有分量，尾调里多留了些'+base:dims[1]<-.2?'低音轻，前面的'+opening+'更容易露出来':'从'+opening+'转到'+heart+'，最后留下'+base)+'。':'';
  if(signal.aborted)throw Error('取消');
  const sound=dims?dims.map((v,i)=>[
  ['音色偏暗','音色均衡','高频明亮'],['低频轻','低频适中','低频厚实'],
