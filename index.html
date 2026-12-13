@@ -1656,6 +1656,16 @@
 .scent-ring{width:154%;height:154%;left:-2.5%;top:-27%;border:1px solid #fff;box-shadow:0 2px 3px #16374d70,inset 0 2px 3px #ffffffaf}
 </style>
 <link rel="stylesheet" href="assets/perfumes.css?v=1">
+<style>
+#sound-toggle{display:flex;align-items:center;justify-content:center;width:40px;height:40px;gap:3px;border:0;background:transparent;color:inherit;padding:0;cursor:pointer;border-radius:50%}
+#sound-toggle:hover{background:rgba(128,128,128,.12)}
+#sound-toggle i{height:var(--bar);width:2px;background:currentColor;border-radius:2px}
+#sound-toggle[aria-pressed=true] i{animation:equalize .78s ease-in-out infinite alternate;animation-delay:var(--lag)}
+@keyframes equalize{from{transform:scaleY(.32)}to{transform:scaleY(1.15)}}
+@media(prefers-reduced-motion:reduce){#sound-toggle[aria-pressed=true] i{animation:none}}
+#sound-toggle[aria-pressed=false]{opacity:.65}
+@media(max-width:760px){.site-header .header-actions{gap:5px}}
+</style>
 </head>
 <body>
   <header class="site-header">
@@ -1671,12 +1681,38 @@
     </nav>
     <div class="header-actions">
       <span class="header-meta">2026</span>
+      <button type="button" id="sound-toggle" title="播放背景音乐" aria-label="播放背景音乐" aria-pressed="false">
+        <i style="--bar:8px;--lag:-.2s"></i><i style="--bar:16px;--lag:-.7s"></i><i style="--bar:22px;--lag:-.4s"></i><i style="--bar:14px;--lag:-.1s"></i><i style="--bar:9px;--lag:-.55s"></i>
+      </button>
       <button class="begin-button js-open-studio" type="button">
         <span>Create yours</span>
         <i aria-hidden="true"></i>
       </button>
     </div>
   </header>
+  <audio id="ambient" src="assets/ambient.mp3" preload="auto" loop></audio>
+  <script>
+  (()=>{
+    const music=document.querySelector('#ambient'),button=document.querySelector('#sound-toggle');
+    music.volume=.3;
+    let waiting=true;
+    function label(on){
+      button.setAttribute('aria-pressed',String(on));
+      button.title=on?'暂停背景音乐':'播放背景音乐';
+      button.setAttribute('aria-label',button.title);
+    }
+    function play(){music.play().catch(()=>{if(music.paused)label(false)})}
+    music.addEventListener('playing',()=>{waiting=false;label(true)});
+    music.addEventListener('pause',()=>label(false));
+    button.onclick=()=>{waiting=false;if(music.paused)play();else music.pause()};
+    function unlock(e){
+      if(waiting && !button.contains(e.target) && e.isTrusted && (e.type==='click'||e.key==='Enter'||e.key===' '))play();
+    }
+    document.addEventListener('click',unlock,true);
+    document.addEventListener('keydown',unlock,true);
+    play();
+  })();
+  </script>
 
   
 
