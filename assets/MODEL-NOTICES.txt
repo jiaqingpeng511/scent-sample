@@ -1,0 +1,4 @@
+MiniLM: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 (Apache-2.0), Xenova quantized ONNX. Reduced vocabulary, remapped embeddings and split files. https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2
+OpenCC TSCharacters dictionary, converted to single character mappings. https://github.com/BYVoid/OpenCC
+Apache 2.0 license: OpenCC-LICENSE.txt
+ONNX Runtime Web 1.20.1: ORT-LICENSE.txt.
