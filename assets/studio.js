@@ -778,6 +778,7 @@ const studioOpen = (() => {
     return `先是${first}的${quality(first)}，稍后才闻到${middle}的${quality(middle)}。留得最久的，是${last}的${quality(last)}。`;
   }
   function songScene(data){
+
     const title=data.name.trim().replace(/[’'‘]/g,'').toLowerCase();
     const artist=data.artist||'';
     // Short original readings for these particular recordings only.
@@ -813,8 +814,8 @@ const studioOpen = (() => {
     const line=paragraph(message,'mine');chat.scrollTop=chat.scrollHeight;
     feeling.value='';
     try{
-      const answer=window.scentPair.adjust(message,notes.map(n=>n.value));
-      if(session===id){displayAdvice(answer,false);state.textContent=''}
+      const answer=await window.scentPair.adjust(message,notes.map(n=>n.value));
+      if(session===id){if(answer.recipe){blend=[];displayAdvice(answer,false)}else paragraph(answer.prose);state.textContent=''}
     }catch(e){
       if(session===id){line.remove();if(!feeling.value)feeling.value=message;state.textContent=e.message}
     }finally{if(session===id)el("mixOpen").disabled=formula.inert=talk.disabled=false}
@@ -890,6 +891,20 @@ const studioOpen = (() => {
   }
   el('again').onclick=start;
   el('manual').onclick=()=>{start();compose(null,'')};
+  const versions=el('versions');
+  function pick(choices,signal){
+    return new Promise((resolve,reject)=>{
+      versions.hidden=false;versions.replaceChildren();status.textContent='选一下你听的版本';
+      run.textContent='等待选择';
+      signal.addEventListener('abort',()=>{versions.hidden=true;reject(Error('取消'))},{once:true});
+      for(const song of choices){
+        const b=document.createElement('button');b.type='button';
+        b.textContent=[song.trackName,song.artistName,song.collectionName,song.releaseDate?.slice(0,4)].filter(Boolean).join(' · ');
+        b.onclick=()=>{versions.hidden=true;status.textContent='';run.textContent='正在调香…';resolve(song)};
+        versions.append(b);
+      }
+    });
+  }
   source.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();run.click()}};
   source.oninput=()=>{if(request){start();source.setSelectionRange(source.value.length,source.value.length)}};
   run.onclick=async()=>{
@@ -899,7 +914,10 @@ const studioOpen = (() => {
     run.disabled=true;run.textContent='正在读取歌曲并调香…';status.textContent='';
     const timer=setTimeout(()=>job.abort(),100000);
     try{
-      const {song,link}=await window.scentPair.search(input,job.signal);
+
+      const found=await window.scentPair.search(input,job.signal);
+      const song=found.choices.length?await pick(found.choices,job.signal):found.song;
+      const link=found.link||song.trackViewUrl||'';
       if(job!==request)return;
       const data=await window.scentPair.make(song,job.signal);
       if(job===request)compose(data,link);

@@ -1666,7 +1666,12 @@
 #sound-toggle[aria-pressed=false]{opacity:.65}
 @media(max-width:760px){.site-header .header-actions{gap:5px}}
 </style>
-</head>
+<style>
+#music-invite{position:fixed;right:20px;bottom:calc(24px + env(safe-area-inset-bottom));z-index:850;background:#202c30;color:white;box-shadow:0 3px 15px #0002;padding:12px 19px;border:0;border-radius:40px;font:14px/1.4 system-ui;cursor:pointer}
+#versions{max-height:36vh;overflow:auto;margin-top:12px}
+#versions button{display:block;width:100%;text-align:left;border:0;border-top:1px solid #ddd;padding:13px 4px;background:transparent;font:14px/1.55 system-ui;cursor:pointer;color:inherit}
+#versions button:hover{background:#f6f5f1}
+</style></head>
 <body>
   <header class="site-header">
     <a class="brand" href="#gallery" aria-label="SCENT SAMPLE 首页">
@@ -1690,24 +1695,29 @@
       </button>
     </div>
   </header>
-  <audio id="ambient" src="assets/ambient.mp3" preload="auto" loop></audio>
+  <button type="button" id="music-invite" hidden>♫　播放音乐</button><audio autoplay id="ambient" src="assets/ambient.mp3" preload="auto" loop></audio>
   <script>
   (()=>{
     const music=document.querySelector('#ambient'),button=document.querySelector('#sound-toggle');
-    music.volume=.3;
+    const invite=document.querySelector('#music-invite');
+    music.volume=.42;
+    invite.onclick=()=>play();
+    setTimeout(()=>{if(waiting&&music.paused)invite.hidden=false},1000);
     let waiting=true;
     function label(on){
       button.setAttribute('aria-pressed',String(on));
       button.title=on?'暂停背景音乐':'播放背景音乐';
       button.setAttribute('aria-label',button.title);
     }
-    function play(){music.play().catch(()=>{if(music.paused)label(false)})}
-    music.addEventListener('playing',()=>{waiting=false;label(true)});
+    function play(){music.play().catch(()=>{if(music.paused){label(false);if(waiting)invite.hidden=false}})}
+    music.addEventListener('error',()=>{invite.textContent='重新加载音乐';invite.hidden=false;invite.onclick=()=>{music.load();play()}});
+    music.addEventListener('playing',()=>{waiting=false;invite.hidden=true;label(true)});
     music.addEventListener('pause',()=>label(false));
     button.onclick=()=>{waiting=false;if(music.paused)play();else music.pause()};
     function unlock(e){
-      if(waiting && !button.contains(e.target) && e.isTrusted && (e.type==='click'||e.key==='Enter'||e.key===' '))play();
+      if(waiting && !invite.contains(e.target) && !button.contains(e.target) && e.isTrusted && (e.type==='touchend'||e.type==='click'||e.key==='Enter'||e.key===' '))play();
     }
+    document.addEventListener('touchend',unlock,{capture:true,passive:true});
     document.addEventListener('click',unlock,true);
     document.addEventListener('keydown',unlock,true);
     play();
@@ -1885,7 +1895,7 @@
         <p>那天在海边，我们分着吃了一只橘子。后来再听到那首歌，我总觉得，连海风里都有橘子皮的香气。<br><br>我想，发这首歌给你的时候，要是能把那点橘子香也捎上，就好了。</p>
       </div>
       <div class="sequence">
-        <article><h3>选一首歌</h3><p>打开「Create yours」，输入歌名和歌手，或粘贴带歌名的分享文字。</p></article>
+        <article><h3>选一首歌</h3><p>打开「Create yours」，输入歌名，或粘贴含歌名的分享链接。</p></article>
         <article><h3>选几种气味</h3><p>根据歌曲推荐一组香调。你可以照着自己的记忆调一调，添一点海盐，或是换成甜橙。</p></article>
         <article><h3>分享这首歌</h3><p>在卡片上写几句只有你们才懂的话，发给对方。扫一下卡片上的二维码，就能听到这首歌。生成海报后，还可以看看味道相近的香水，挑一瓶送给对方。</p></article>
       </div>
@@ -1933,15 +1943,15 @@
       <h2 id="modal-title">Your song</h2>
       <form id="studio">
         <div id="importSong">
-          <label>歌名与歌手 · 或完整分享文字<input id="sourceLink" maxlength="1800" placeholder="例如 Riding With the King Eric Clapton"></label>
+          <label>歌曲<input id="sourceLink" maxlength="1800" placeholder="输入歌名或复制链接"></label>
           <button type="button" id="analyze" class="primary">分析歌曲</button>
-          <button type="button" id="manual">自己调香</button>
+          <button type="button" id="manual">自己调香</button><div id="versions" hidden></div>
         </div>
         <div id="compose" hidden>
           <div id="analysis"></div>
           <section id="consult" hidden>
             <div id="conversation" aria-live="polite"></div>
-            <div class="talk-row"><textarea id="feeling" rows="2" maxlength="300" aria-label="调整香调" placeholder="想怎么调？比如「少一点甜，多一点木质香」"></textarea><button type="button" id="talk">发送</button></div>
+            <div class="talk-row"><textarea id="feeling" rows="2" maxlength="300" aria-label="调整香调" placeholder="写下一个场景，或告诉我想保留、去掉的气味"></textarea><button type="button" id="talk">发送</button></div>
             <div id="talk-state" role="status"></div>
           </section>
           <div id="cover-tools"><img id="art-preview" alt="卡片封面" hidden>
@@ -2194,7 +2204,7 @@
     });
   </script>
   <script src="assets/qrcode.js"></script>
-  <script src="assets/library.js"></script><script src="assets/bench.js?v=11"></script><script src="assets/pressing.js"></script><script src="assets/cafe.js"></script><script src="assets/collage.js"></script><script src="assets/photography.js"></script><script src="assets/ephemera.js"></script><script src="assets/memories.js"></script><script src="assets/album-art.js"></script><script src="assets/listen.js"></script><script src="assets/studio.js?v=80"></script><script src="assets/turn.min.js?v=10"></script><script src="assets/melt.js?v=13"></script><link rel="stylesheet" href="assets/mix.css?v=12"><script src="assets/mix.js?v=20"></script><script src="assets/idle.js?v=11"></script><script>
+  <script src="assets/library.js"></script><script src="assets/bench.js?v=11"></script><script src="assets/pressing.js"></script><script src="assets/cafe.js"></script><script src="assets/collage.js"></script><script src="assets/photography.js"></script><script src="assets/ephemera.js"></script><script src="assets/memories.js"></script><script src="assets/album-art.js"></script><script src="assets/simplify.js"></script><script src="assets/scene-map.js"></script><script src="assets/sense.js?v=93"></script><script src="assets/listen.js?v=93"></script><script src="assets/studio.js?v=93"></script><script src="assets/turn.min.js?v=10"></script><script src="assets/melt.js?v=13"></script><link rel="stylesheet" href="assets/mix.css?v=12"><script src="assets/mix.js?v=20"></script><script src="assets/idle.js?v=11"></script><script>
 (() => {
   const sleeve = document.querySelector('.pressing');
   const vinyl = sleeve.querySelector('.share-disc i');

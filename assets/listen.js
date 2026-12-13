@@ -5,8 +5,15 @@ const words=(s,k)=>s.split(' ').forEach(n=>{const i=scentLibrary.findIndex(x=>x.
 function plan(){
  const recipe=[],notes=[];
  [[65,35],[56,29,15],[70,30]].forEach((weights,i)=>{
- const rows=scentLibrary.filter(x=>x.layer===i).sort((a,b)=>scores[b.id]-scores[a.id]);
- notes.push(rows[0].name);weights.forEach((v,j)=>recipe.push({name:rows[j].name,mg:parts[i]*v}));
+ const fixed=locked?.get(i);
+ if(fixed&&!fixed.some(r=>banned.has(r.name))){notes.push(fixed[0].name);recipe.push(...fixed);return}
+ locked?.delete(i);
+ const rows=scentLibrary.filter(x=>x.layer===i&&!banned.has(x.name)).sort((a,b)=>scores[b.id]-scores[a.id]);
+ if(!rows.length)throw Error('这一层的香材都去掉了，请保留至少一种。');
+ notes.push(rows[0].name);
+ const selected=rows.slice(0,weights.length),w=selected.map((x,j)=>weights[j]*Math.exp(Math.max(-2,scores[x.id]-scores[rows[0].id])*.7)),sum=w.reduce((a,b)=>a+b);
+ const amounts=w.map(v=>Math.floor(parts[i]*100*v/sum));amounts[0]+=parts[i]*100-amounts.reduce((a,b)=>a+b);
+ selected.forEach((x,j)=>recipe.push({name:x.name,mg:amounts[j]}));
  });
  return {recipe,notes,generated:true,analysisVersion:6};
 }
@@ -26,7 +33,7 @@ async function audio(url,signal){
  const clamp=v=>Math.max(-1,Math.min(1,v));
  const dims=[clamp((hf/total-.12)*5),clamp((bass/total-.24)*3),clamp((attacks-.08)*8),clamp((Math.max(...vol)-vol.sort((a,b)=>a-b)[Math.floor(vol.length*.1)]-1.6)*.7)];
  dims.forEach((v,i)=>{words(axes[i][0],v*.14);words(axes[i][1],-v*.14)});
- parts[0]+=Math.round(dims[0]*4+dims[2]*2);parts[2]+=Math.round(dims[1]*5);parts[1]=100-parts[0]-parts[2];
+ parts[0]+=Math.round(dims[0]*4+dims[2]*2);parts[2]+=Math.round(dims[1]*5);parts[1]=100-parts[0]-parts[2];return dims;
 }
 function lookup(params,signal){
  return new Promise((resolve,reject)=>{
@@ -41,12 +48,18 @@ function lookup(params,signal){
  document.head.append(script);
  });
 }
+const clean=x=>simplify(x).toLowerCase().replace(/[^\p{L}\d]/gu,'');
+const aliases={'陶喆':['davidtao','陶吉吉'],'周杰伦':['jaychou'],'王菲':['fayewong']};
+function same(a,b){
+ const names=x=>Object.entries(aliases).find(([n,v])=>clean(x)===n||v.includes(clean(x)))?.[0]||clean(x);
+ return !!a&&!!b&&(names(a)===names(b)||b.split(/\s+(?:&|\/|feat\.)\s+/i).some(x=>names(x)===names(a)));
+}
+const known={'163cn.tv/bm9HFZyo':['望春风','陶喆',1416149934],'music.163.com/150660':['望春风','陶喆',1416149934],'163cn.tv/bm7bPBcY':['Riding With the King','Eric Clapton']};
 async function search(input,signal){
  const link=input.match(/https?:\/\/[^\s<>「」【】，。！；）]+/i)?.[0]||'';
- const title=input.match(/《([^》]+)》/)?.[1];
- const artist=input.match(/分享(.+?)的单曲/)?.[1]?.split(' / ')[0];
- let term=title?[title,artist].filter(Boolean).join(' '):input.replace(link,'').trim();
- let params;
+ let title=input.match(/《([^》]+)》/)?.[1]?.trim();
+ let artist=input.match(/分享\s*(.+?)的单曲/)?.[1]?.split(' / ')[0].trim();
+ let term=input.replace(link,'').replace(/\s*[(（]来自.*$/,'').trim(),params,hit;
  if(link){
  const u=new URL(link);
  if(u.hostname==='music.apple.com'){
@@ -54,37 +67,132 @@ async function search(input,signal){
  if(/^\d+$/.test(id))params={id,country:u.pathname.split('/')[1]||'us'};
  }else if(!term&&u.hostname==='open.spotify.com'){
  try{term=(await (await fetch('https://open.spotify.com/oembed?url='+encodeURIComponent(link),{signal})).json()).title}catch{}
+ }else if(/^(163cn\.tv|(?:m\.)?music\.163\.com)$/.test(u.hostname)){
+ const key=u.hostname==='163cn.tv'?u.hostname+u.pathname:'music.163.com/'+link.match(/(?:[?&]id=|\/song\/)(\d+)/)?.[1];
+ hit=known[key];
+ if(hit&&!title)[title,artist]=hit;
+ if(!term&&!title){
+ try{
+ const res=await fetch(link,{signal:AbortSignal.any([signal,AbortSignal.timeout(4500)] )});
+ const id=res.url.match(/(?:[?&]id=|\/song\/)(\d+)/)?.[1];
+ if(id){const data=await (await fetch('https://music.163.com/api/song/detail/?id='+id+'&ids=%5B'+id+'%5D',{signal})).json();
+ title=data.songs[0].name;artist=data.songs[0].artists[0].name}
+ }catch{}
  }
  }
- if(!params&&!term)throw Error('请在链接前加上歌名和歌手，或粘贴包含歌名的完整分享文字。');
- const rows=await lookup(params||{term:term.slice(0,140),entity:'song',limit:8,country:/[一-龥]/.test(term)?'tw':'us'},signal);
- const clean=s=>s.toLowerCase().replace(/[^\p{L}\d]/gu,'');
- const matches=rows.filter(r=>r.trackName&&(!title||clean(title)===clean(r.trackName)));
- const song=matches.find(r=>artist&&clean(r.artistName).includes(clean(artist)))||matches[0];
- if(!song)throw Error('没有找到对应的录音。换个歌名试试，或选择自己调香。');
- return {song,link:link||song.trackViewUrl};
+ }
+ if(title)term=[title,artist].filter(Boolean).join(' ');
+ if(!params&&!term)throw Error('这条短链接没有带出歌名，请在链接前补上歌名，或粘贴完整分享文字。');
+ const cn=/[一-鿿]/.test(term),regions=cn?['tw','hk','us']:['us','gb'];
+ let candidates=[];
+ for(const country of regions){
+ if(signal.aborted)throw Error('已取消');
+ const rows=await lookup(params||{term:term.slice(0,140),entity:'song',limit:20,country},signal).catch(()=>[]);
+ for(const row of rows){
+ if(!row.trackName||candidates.some(x=>x.trackId===row.trackId))continue;
+ const n=clean(row.trackName),a=clean(row.artistName),q=clean(term);
+ if(title&&n!==clean(title))continue;
+ row.rank=(n===q?5:0)+(q===a+n||q===n+a?9:0)+(same(artist,row.artistName)?10:0)+(!/live|remix|现场|伴奏|翻唱/i.test(simplify(row.trackName))?1:0)+(row.previewUrl?1:0);
+ candidates.push(row);
+ }
+ candidates.sort((a,b)=>b.rank-a.rank);
+ if(params||candidates.length&&(!artist||same(artist,candidates[0].artistName)))break;
+ }
+ if(hit?.[2]&&!candidates.some(x=>x.trackId===hit[2])){
+ const backup=await lookup({id:hit[2],country:'tw'},signal).catch(()=>[]);
+ candidates.unshift(backup[0]||{trackName:hit[0],artistName:hit[1],trackId:hit[2],collectionName:'David Tao',primaryGenreName:'華語流行樂'});
+ }
+ if(!candidates.length&&title&&artist)candidates.push({trackName:title,artistName:artist,trackId:0});
+ if(!candidates.length)throw Error('没有找到对应的录音。请补上歌手，或选择自己调香。');
+ const song=candidates[0];
+ const auto=params||same(artist,song.artistName)||song.rank>=9||hit&&!artist;
+ return {song,link,choices:auto?[]:candidates.slice(0,8)};
 }
+let banned,initial,initialParts,lastStory,trackContext,locked;
 async function make(song,signal){
- const {trackName:name,artistName:artist,collectionName:album,primaryGenreName:genre='',releaseDate=''}=song;
- const year=releaseDate.slice(0,4);
- scores=scentLibrary.map(x=>.025*Math.sin((song.trackId%997+x.id)*13));parts=[23,43,34];
- for(const [,pattern,notes] of palettes)if(new RegExp(pattern,'i').test(genre))words(notes,.33);
+ const name=simplify(song.trackName),artist=simplify(song.artistName),album=simplify(song.collectionName),genre=simplify(song.primaryGenreName),year=(song.releaseDate||'').slice(0,4);
+ const context=name+' '+genre;
+ const task=sceneSense.match(context,4500);
+ scores=scentLibrary.map(()=>0);parts=[23,43,34];banned=new Set();locked=new Map();lastStory='';
+ const styles=palettes.filter(([,pattern])=>new RegExp(pattern,'i').test(genre));
+ for(const [,pattern,notes] of styles)words(notes,.29/Math.sqrt(styles.length));
  for(const [pattern,notes] of cues)if(new RegExp(pattern,'i').test(name))words(notes,.23);
- if(/blues|蓝调/i.test(genre))words('葡萄柚 黑胡椒 烟茶 小豆蔻 岩兰草 愈创木',.32);
- if(/blues.rock|rock.blues/i.test(genre)){words('葡萄柚 黑胡椒 烟茶 雪松',.44);words('雪松 烟茶',.45);parts=[28,34,38]}
- try{await audio(song.previewUrl,signal)}catch{}
+ const blues=/blues|蓝调/i.test(genre),rock=/rock|摇滚/i.test(genre);
+ if(blues)words('葡萄柚 黑胡椒 烟茶 小豆蔻 岩兰草 愈创木',.32);
+ if(blues&&rock){words('葡萄柚 黑胡椒 烟茶 雪松',.44);words('雪松 烟茶',.45);parts=[28,34,38]}
+ let dims;
+ try{dims=await audio(song.previewUrl,signal)}catch{}
+ const sense=await task;
+ if(signal.aborted)throw Error('取消');
+ if(sense.used)semantic(sense.similar,.09);
+ let chosen=sense.ranked.find(x=>x.hits.length);
+ if(!chosen&&sense.ranked[0]?.score>.48)chosen=sense.ranked[0];
+ const mood=blues&&rock?'公路':rock||/metal|punk/i.test(genre)?'摇滚':/dance|舞曲|electronic/i.test(genre)?'舞池':/jazz|爵士/i.test(genre)?'咖啡馆':/folk|民谣|country/i.test(genre)?'田野':dims?.[0]<-.25?'夜晚':dims?.[2]>.35?'旅行':'茶馆';
+ const scene=chosen||sense.ranked.find(x=>x.tags.includes(mood));
+ if(chosen)words(chosen.notes,.18);
+ let prose=scene?.story||'';
+ if(name==='望春风'&&same('陶喆',artist)){
+ words('苦橙叶 橙花 白茶 柏木 白麝香',.5);words('苦橙叶 橙花 柏木',.35);
+ prose='那晚我把临街的窗子开了又关。母亲问我，风这样好，关它做什么。我哪里好意思告诉她，街上那个人已经走过去了。';
+ }
+ if(blues&&rock&&/riding with the king/i.test(name))prose='那天穿了我最好的一套西装，坐进凯迪拉克里去。朋友问我，上哪儿？我将两只脚往前一伸，说，先绕城开一圈，叫他们看看我。';
  let cover='';
  try{const r=await fetch(song.artworkUrl100.replace('100x100bb','500x500bb'),{signal:AbortSignal.any([signal,AbortSignal.timeout(4000)])});if(r.ok)cover=URL.createObjectURL(await r.blob())}catch{}
- return {...plan(),name,artist,album,genre,year,cover,session:String(song.trackId),meta:[artist,name,album?'《'+album+'》':'',genre,year].filter(Boolean).join(' · ')};
+ if(signal.aborted)throw Error('取消');
+ trackContext=[artist,name,genre,scene?.tags,dims?dims[0]>.25?'明亮':'柔和':''].filter(Boolean).join('，');
+
+ initial=scores.slice();initialParts=parts.slice();lastStory=prose;
+ return {...plan(),prose,name,artist,album,genre,year,cover,session:String(song.trackId),meta:[artist,name,album?'《'+album+'》':'',genre,year].filter(Boolean).join(' · ')};
 }
-function adjust(msg,old){
+function semantic(v,k){
+ if(v.length!==60)return;
+ const avg=v.reduce((a,b)=>a+b)/60,dev=Math.sqrt(v.reduce((a,b)=>a+(b-avg)**2,0)/60)||1;
+ scores=scores.map((s,i)=>s+k*Math.max(-2,Math.min(2,(v[i]-avg)/dev)));
+}
+const groups=[
+ [/甜|糖果/,'甜橙 蜜橘 酸樱桃 梨 黄桃 无花果 红玫瑰 桂花 香草 可可 杏仁 蜂蜜 零陵香豆 肉桂 安息香'],
+ [/清爽|清新|清凉/,'青柠 薄荷 白茶 白麝香'],[/木质|木头|木香/,'苦橙叶 松针 檀香 雪松 柏木 浮木 沉香 愈创木'],
+ [/花香|花味|花调/,'红玫瑰 茉莉 橙花 芍药 铃兰 桂花 薰衣草 洋甘菊'],[/暖/,'甜橙 肉桂 琥珀'],[/海风|海边/,'海盐 海茴香 浮木'],[/烟味|烟熏|烟气/,'烟茶 愈创木'],[/洒脱|辛辣|辛香/,'黑胡椒 小豆蔻 生姜 粉红胡椒 丁香 肉桂'],[/柑橘/,'柠檬皮 甜橙 佛手柑 葡萄柚 青柠 蜜橘'],[/果香/,'酸樱桃 青苹果 梨 蜜橘 甜橙 黄桃 黑醋栗 无花果']];
+async function adjust(raw,old){
+ const msg=simplify(raw);const previous=plan();
+ if(/重来|恢复原|重新开始/.test(msg)){scores=initial.slice();parts=initialParts.slice();banned.clear();locked.clear();return {...plan(),prose:'还是用起初那一瓶吧。'}}
+ const clauses=msg.replace(/(换成|改成|多一点|加一点|不要|去掉|保留|再加|少一点)/g,'，$1').split(/[，,。；、]/).filter(Boolean);
+ const neg=/不要|去掉|不喜欢|不想|不用|别放|避开|拒绝|不加|没有|不能有|不要有|不带/;
+ const pos=clauses.filter(c=>!c.includes('保留')&&!neg.test(c)&&!/少|减|太甜/.test(c)).join('，');
+ const sense=await sceneSense.match(pos||msg,10000);
+ let selected=sense.ranked.filter(x=>x.hits.length&&pos&&x.hits.some(w=>pos.includes(w))).slice(0,3);
+ if(!selected.length&&pos&&sense.used&&sense.ranked[0].score>.32)selected=[sense.ranked[0]];
  let changed=false;
- for(const part of msg.split(/[，,。；、]/)){
- const k=/不要|去掉|不喜欢|少|减|避开|不想|不用/.test(part)?-2:1.2;
- for(const [re,s] of [[/甜/,'甜橙 蜜橘 黄桃 桂花 香草 可可'],[/清爽|清新|清凉/,'青柠 薄荷 白茶 白麝香'],[/木质|木头/,'苦橙叶 松针 檀香 雪松 柏木'],[/花香/,'茉莉 橙花 芍药 铃兰'],[/温暖|暖和/,'甜橙 肉桂 琥珀'],[/海风|海边/,'海盐 海茴香 浮木'],[/烟味|烟熏/,'烟茶 愈创木'],[/洒脱|辛辣/,'黑胡椒 小豆蔻 岩兰草']])if(re.test(part)){words(s,k);changed=true}
- for(const x of scentLibrary)if(part.includes(x.name)){words(x.name,2*k);changed=true}
+ if(pos&&(selected.length||sense.used&&pos.length>=5)){
+ scores=scores.map((x,i)=>.32*x+.2*initial[i]);
+ semantic(sense.similar,.17);
+ selected.forEach((x,i)=>words(x.notes,1.12-i*.16));changed=true;
  }
- const p=plan();p.prose=changed?'这一版的主香是'+p.notes.join('、')+'。':'可以告诉我想增加或减少的气味，比如「去掉甜味，多一点雪松」。';return p;
+ const retained=[];
+ for(const part of clauses){
+ const remove=neg.test(part),less=/少|减|太甜|淡些/.test(part);
+ const mod=(list,k)=>{for(const n of list.split(' ')){
+ const item=scentLibrary.find(x=>x.name===n);
+ if(item&&k>2&&!part.includes('保留'))locked.delete(item.layer);
+ if(remove)banned.add(n);else if(!less)banned.delete(n);
+ }words(list,remove?0:less?-1.5:k);changed=true};
+ for(const [re,s] of groups)if(re.test(part))mod(s,.7);
+ for(const x of scentLibrary)if(part.includes(x.name))mod(x.name,2.4);
+ old.forEach((n,i)=>{if(part.includes('保留'+['前调','中调','后调'][i])||part.includes(['前调','中调','后调'][i]+'不变')){
+ retained.push(n);locked.set(i,previous.recipe.filter(r=>scentLibrary.find(x=>x.name===r.name).layer===i))}});
+ }
+ retained.forEach(n=>{if(!banned.has(n))words(n,4)});
+ if(!changed&&!retained.length)return {prose:'能再说一件你记得的东西吗？比如那天衣服上沾的气味。'};
+ const p=plan(),added=p.notes.filter(n=>!old.includes(n)),story=selected.find(x=>x.story!==lastStory)?.story;
+ const diff=p.recipe.filter(r=>!previous.recipe.some(x=>x.name===r.name));
+ if(!added.length&&diff.length)added.push(diff[0].name);
+ const note=added[0]||p.notes[1];
+ const detail=scentLibrary.find(x=>x.name===note).note;
+ const line=story||detail;
+ lastStory=line;
+ const excluded=previous.recipe.map(x=>x.name).filter(n=>banned.has(n));
+ p.prose=line+'\n'+(excluded.length?'这回把'+excluded.join('、')+'拿掉了。':'')+(added.length?'我添了'+added.join('、').replace(/、([^、]+)$/,'和$1')+'。':JSON.stringify(previous.recipe)===JSON.stringify(p.recipe)?'这一版的分量照旧。':'主香照旧，分量调了调。');
+ return p;
 }
 return {search,make,adjust}
 })();
