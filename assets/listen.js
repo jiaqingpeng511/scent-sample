@@ -109,6 +109,7 @@ const splitCredit=name=>name.match(/^(.+?)\s*[(（\[]\s*(?:feat(?:uring)?|ft)\.?
 const girl=['那个女孩','陶喆 / 卢广仲',1305657769,'再见你好吗'];
 const known={'163cn.tv/bm9iOLUd':girl,'music.163.com/26425119':girl,'163cn.tv/bm9HFZyo':['望春风','陶喆',1416149934],'music.163.com/150660':['望春风','陶喆',1416149934],'163cn.tv/bm7bPBcY':['Riding With the King','Eric Clapton']};
 async function search(input,signal){
+ connect();
  const link=input.match(/https?:\/\/[^\s<>「」【】，。！；）]+/i)?.[0]||'';
  let title=input.match(/《([^》]+)》/)?.[1]?.trim();
  let artist=input.match(/分享\s*(.+?)的单曲/)?.[1]?.trim();
@@ -171,22 +172,50 @@ async function search(input,signal){
 }
 let history=[],generation=0;
 const readings=new Map();
+const routes=['https://scent-sample-api.scent-cloud-api.workers.dev/compose','https://scent-mobile-api.pages.dev/compose'];
+let probe,probeAt=0;
+function connect(){
+ if(probe&&Date.now()-probeAt<45000)return probe;
+ probeAt=Date.now();
+ probe=new Promise(resolve=>{
+   let failures=0;
+   for(const url of routes)fetch(url,{signal:deadline(null,4200),credentials:'omit'})
+   .then(async r=>{if(!r.ok||!(await r.json()).ready)throw Error();resolve(url)})
+   .catch(()=>{if(++failures===routes.length)resolve(null)});
+ });
+ return probe;
+}
+const cacheKey='scent.readings.v2';
+try{
+ for(const [key,value] of JSON.parse(localStorage.getItem(cacheKey)||'[]')){
+   if(Date.now()-value.at<7*86400000&&typeof value.story==='string'&&Array.isArray(value.prefer)&&Array.isArray(value.avoid))readings.set(key,value);
+ }
+}catch{}
 async function compose(scene,signal,recording={}){
  try{
  const notes=plan().recipe.map(x=>x.name);
  const key=JSON.stringify([trackContext,notes]);
  if(!scene&&readings.has(key))return readings.get(key);
- const timeout=deadline(signal,scene?18000:30000);
- const r=await fetch('https://scent-sample-api.scent-cloud-api.workers.dev/compose',{
- method:'POST',headers:{'Content-Type':'application/json'},signal:timeout,
+ const url=await connect();
+ if(!url){probe=null;return {issue:'两条分析线路都未连通，请切换网络后重试。'}}
+ const timeout=deadline(signal,scene?16000:18000);
+ const r=await fetch(url,{
+ method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=UTF-8'},signal:timeout,
  body:JSON.stringify({song:trackContext,notes,scene,history,...recording})});
- if(!r.ok)return null;
+ if(!r.ok){
+   probe=null;
+   return {issue:r.status===429?'请求较多，请稍等一分钟再试。':'云端暂时未能完成分析，请重试。'};
+ }
  const a=await r.json();
  if(a.story&&Array.isArray(a.prefer)&&Array.isArray(a.avoid)){
- if(!scene){if(readings.size>=30)readings.delete(readings.keys().next().value);readings.set(key,a)}
+ if(!scene){
+   a.at=Date.now();readings.set(key,a);
+   if(readings.size>30)readings.delete(readings.keys().next().value);
+   try{localStorage.setItem(cacheKey,JSON.stringify([...readings]))}catch{}
+ }
  return a;
  }
- }catch{}
+ }catch(e){probe=null;return {issue:e.name==='AbortError'?'云端响应超时，请重试。':'网络连接中断，请重试。'}}
  return null;
 }
 let banned,initial,initialParts,lastStory,trackContext,locked;
@@ -230,6 +259,7 @@ async function make(song,signal){
  const ai=await (pending||compose('',signal,{title:name,artist}));
  pending=null;
  if(!ai||id!==generation||signal.aborted||!active())return null;
+ if(ai.issue)return ai;
  if(ai.prefer.length){
    scores=scores.map(x=>x*.62);
    ai.prefer.forEach((n,i)=>words(n,.95-.07*i));
@@ -263,7 +293,8 @@ async function adjust(raw,old){
  const target=c.trim().replace(/^(?:请|帮我)?(?:不要|去掉|不喜欢|不想要|别放|不加|保留|再加|加一点|多一点|少一点|减少|增加)/,'').replace(/(?:不变|少一点|多一点|一点|一些|了|吧|！|!)$/,'');
  return target!==c.trim()&&(['前调','中调','后调'].includes(target)&&/保留|不变/.test(c)||scentLibrary.some(x=>x.name===target)||groups.some(([re])=>re.exec(target)?.[0]===target));
  });
- const [sense,ai]=await Promise.all([sceneSense.match(pos||msg,10000),simple?null:compose(msg)]);
+ const [sense,reply]=await Promise.all([sceneSense.match(pos||msg,10000),simple?null:compose(msg)]);
+ const ai=reply?.issue?null:reply;
  if(id!==generation)throw Error('取消');
  const snapshot=[scores.slice(),new Set(banned),new Map(locked)];
  let selected=sense.ranked.filter(x=>x.hits.length&&pos&&x.hits.some(w=>pos.includes(w))).slice(0,3);

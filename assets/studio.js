@@ -1053,14 +1053,16 @@ const studioOpen = (() => {
         const active=()=>bottleId===current&&stage==='song'&&!request&&!talk.disabled&&!chat.querySelector('.mine')&&!el('compose').hidden;
         const analyze=async()=>{
           state.textContent='';
+          let issue='';
           const loading=paragraph('正在分析这首歌…','pending');
           try{
             const result=await data.refine(active);
             if(!active())return;
-            if(result){chat.replaceChildren();displayAdvice(result,true);return}
+            if(result?.issue)issue=result.issue;
+            else if(result){chat.replaceChildren();displayAdvice(result,true);return}
           }catch{}finally{loading.remove()}
           if(!active())return;
-          state.textContent='暂时没收到云端分析，配方已保留。';
+          state.textContent=issue||'暂时没收到云端分析，配方已保留。';
           const retry=document.createElement('button');
           retry.type='button';retry.textContent='重新分析';
           retry.onclick=()=>{if(active())analyze()};
