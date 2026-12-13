@@ -778,6 +778,7 @@ const studioOpen = (() => {
     return `先是${first}的${quality(first)}，稍后才闻到${middle}的${quality(middle)}。留得最久的，是${last}的${quality(last)}。`;
   }
   function songScene(data){
+    if(data.cloud&&data.prose)return data.prose;
 
     const title=data.name.trim().replace(/[’'‘]/g,'').toLowerCase();
     const artist=data.artist||'';

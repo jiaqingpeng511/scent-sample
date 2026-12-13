@@ -108,8 +108,22 @@ async function search(input,signal){
  const auto=params||same(artist,song.artistName)||song.rank>=9||hit&&!artist;
  return {song,link,choices:auto?[]:candidates.slice(0,8)};
 }
+let history=[],generation=0;
+async function compose(scene,signal){
+ try{
+ const timeout=AbortSignal.timeout(18000);
+ const r=await fetch('https://scent-sample-api.scent-cloud-api.workers.dev/compose',{
+ method:'POST',headers:{'Content-Type':'application/json'},signal:signal?AbortSignal.any([signal,timeout]):timeout,
+ body:JSON.stringify({song:trackContext,notes:plan().recipe.map(x=>x.name),scene,history})});
+ if(!r.ok)return null;
+ const a=await r.json();
+ if(a.story&&Array.isArray(a.prefer)&&Array.isArray(a.avoid))return a;
+ }catch{}
+ return null;
+}
 let banned,initial,initialParts,lastStory,trackContext,locked;
 async function make(song,signal){
+ generation++;history=[];
  const name=simplify(song.trackName),artist=simplify(song.artistName),album=simplify(song.collectionName),genre=simplify(song.primaryGenreName),year=(song.releaseDate||'').slice(0,4);
  const context=name+' '+genre;
  const task=sceneSense.match(context,4500);
@@ -139,10 +153,16 @@ async function make(song,signal){
  let cover='';
  try{const r=await fetch(song.artworkUrl100.replace('100x100bb','500x500bb'),{signal:AbortSignal.any([signal,AbortSignal.timeout(4000)])});if(r.ok)cover=URL.createObjectURL(await r.blob())}catch{}
  if(signal.aborted)throw Error('取消');
- trackContext=[artist,name,genre,scene?.tags,dims?dims[0]>.25?'明亮':'柔和':''].filter(Boolean).join('，');
+ trackContext=[artist,name,genre,album,year,chosen?.hits?.join(" "),dims?dims[0]>.25?'明亮':'柔和':''].filter(Boolean).join('，');
 
+ const ai=await compose('',signal);
+ if(signal.aborted)throw Error('取消');
+ if(ai){
+ prose=ai.story;
+ words(ai.prefer.join(' '),(blues&&rock) ? .08 : .22);
+ }
  initial=scores.slice();initialParts=parts.slice();lastStory=prose;
- return {...plan(),prose,name,artist,album,genre,year,cover,session:String(song.trackId),meta:[artist,name,album?'《'+album+'》':'',genre,year].filter(Boolean).join(' · ')};
+ return {...plan(),cloud:!!ai,prose,name,artist,album,genre,year,cover,session:String(song.trackId),meta:[artist,name,album?'《'+album+'》':'',genre,year].filter(Boolean).join(' · ')};
 }
 function semantic(v,k){
  if(v.length!==60)return;
@@ -155,11 +175,14 @@ const groups=[
  [/花香|花味|花调/,'红玫瑰 茉莉 橙花 芍药 铃兰 桂花 薰衣草 洋甘菊'],[/暖/,'甜橙 肉桂 琥珀'],[/海风|海边/,'海盐 海茴香 浮木'],[/烟味|烟熏|烟气/,'烟茶 愈创木'],[/洒脱|辛辣|辛香/,'黑胡椒 小豆蔻 生姜 粉红胡椒 丁香 肉桂'],[/柑橘/,'柠檬皮 甜橙 佛手柑 葡萄柚 青柠 蜜橘'],[/果香/,'酸樱桃 青苹果 梨 蜜橘 甜橙 黄桃 黑醋栗 无花果']];
 async function adjust(raw,old){
  const msg=simplify(raw);const previous=plan();
- if(/重来|恢复原|重新开始/.test(msg)){scores=initial.slice();parts=initialParts.slice();banned.clear();locked.clear();return {...plan(),prose:'还是用起初那一瓶吧。'}}
+ if(/重来|恢复原|重新开始/.test(msg)){history=[];scores=initial.slice();parts=initialParts.slice();banned.clear();locked.clear();return {...plan(),prose:'还是用起初那一瓶吧。'}}
  const clauses=msg.replace(/(换成|改成|多一点|加一点|不要|去掉|保留|再加|少一点)/g,'，$1').split(/[，,。；、]/).filter(Boolean);
  const neg=/不要|去掉|不喜欢|不想|不用|别放|避开|拒绝|不加|没有|不能有|不要有|不带/;
  const pos=clauses.filter(c=>!c.includes('保留')&&!neg.test(c)&&!/少|减|太甜/.test(c)).join('，');
- const sense=await sceneSense.match(pos||msg,10000);
+ const id=generation;
+ const [sense,ai]=await Promise.all([sceneSense.match(pos||msg,10000),compose(msg)]);
+ if(id!==generation)throw Error('取消');
+ const snapshot=[scores.slice(),new Set(banned),new Map(locked)];
  let selected=sense.ranked.filter(x=>x.hits.length&&pos&&x.hits.some(w=>pos.includes(w))).slice(0,3);
  if(!selected.length&&pos&&sense.used&&sense.ranked[0].score>.32)selected=[sense.ranked[0]];
  let changed=false;
@@ -167,6 +190,15 @@ async function adjust(raw,old){
  scores=scores.map((x,i)=>.32*x+.2*initial[i]);
  semantic(sense.similar,.17);
  selected.forEach((x,i)=>words(x.notes,1.12-i*.16));changed=true;
+ }
+ if(ai){
+ if(pos&&ai.prefer.length){words(ai.prefer.join(' '),1.45);changed=true}
+ if(neg.test(msg))for(const n of ai.avoid){
+ const layer=scentLibrary.find(x=>x.name===n)?.layer;
+ const label=['前调','中调','后调'][layer];
+ if(locked.has(layer)||msg.includes('保留'+label)||msg.includes(label+'不变'))continue;
+ banned.add(n);changed=true;
+ }
  }
  const retained=[];
  for(const part of clauses){
@@ -183,15 +215,18 @@ async function adjust(raw,old){
  }
  retained.forEach(n=>{if(!banned.has(n))words(n,4)});
  if(!changed&&!retained.length)return {prose:'能再说一件你记得的东西吗？比如那天衣服上沾的气味。'};
- const p=plan(),added=p.notes.filter(n=>!old.includes(n)),story=selected.find(x=>x.story!==lastStory)?.story;
+ let p;
+ try{p=plan()}catch(e){[scores,banned,locked]=snapshot;throw e}
+ history=[...history,msg].slice(-3);
+ const added=[],story=selected.find(x=>x.story!==lastStory)?.story;
  const diff=p.recipe.filter(r=>!previous.recipe.some(x=>x.name===r.name));
- if(!added.length&&diff.length)added.push(diff[0].name);
+ added.push(...diff.slice(0,3).map(x=>x.name));
  const note=added[0]||p.notes[1];
  const detail=scentLibrary.find(x=>x.name===note).note;
- const line=story||detail;
+ const line=ai?.story||story||detail;
  lastStory=line;
  const excluded=previous.recipe.map(x=>x.name).filter(n=>banned.has(n));
- p.prose=line+'\n'+(excluded.length?'这回把'+excluded.join('、')+'拿掉了。':'')+(added.length?'我添了'+added.join('、').replace(/、([^、]+)$/,'和$1')+'。':JSON.stringify(previous.recipe)===JSON.stringify(p.recipe)?'这一版的分量照旧。':'主香照旧，分量调了调。');
+ p.prose=line+'\n'+(excluded.length?'这回把'+excluded.join('、')+'拿掉了。':'')+(added.length?'我添了'+added.join('、').replace(/、([^、]+)$/,'和$1')+'。':JSON.stringify(previous.recipe)===JSON.stringify(p.recipe)?'这一版的分量照旧。':'分量也跟着调了调。');
  return p;
 }
 return {search,make,adjust}
