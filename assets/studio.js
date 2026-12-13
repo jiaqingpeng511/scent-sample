@@ -506,7 +506,7 @@ const studioOpen = (() => {
     ctx.fillStyle=ivory;ctx.textAlign='left';ctx.font='500 23px PosterSans';
     ctx.fillText('SCENT SAMPLE',46,57);
     ctx.textAlign='right';ctx.font='36px Cormorant';
-    createdAt??=new Date();
+    if(!createdAt){createdAt=new Date();if(blend.length)stash()}
     const stamp=createdAt.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});
     ctx.fillText(stamp,1032,57,370);
     const title=songInput.value.trim()||perfumeName();
@@ -607,7 +607,7 @@ const studioOpen = (() => {
       const name=perfumeName();
       file=new File([blob],name.replace(/[\\/:*?"<>|]/g,'-')+'.png',{type:'image/png'});
       canvas.setAttribute('aria-label',name+' '+songInput.value.trim());
-      preview(true);
+      stash();preview(true);
       const rows=blend.length?blend:plan;
       const snapshot=rows.length?rows.map(r=>({...r})):notes.map(n=>({name:n.value,mg:1}));
       const panel=el('similarPerfumes');
@@ -664,7 +664,16 @@ const studioOpen = (() => {
       this.revision++;this.image=null;thumb.removeAttribute('src');thumb.hidden=reset.hidden=true;
       pick.lastChild.textContent='导入'+side+'侧照片';
     }};
-    slot.reset();reset.onclick=()=>slot.reset();
+    slot.reset();reset.onclick=()=>{slot.reset();savePhotos()};
+    slot.restore=src=>{
+      const rev=++slot.revision;
+      const img=new Image();img.src=src;
+      slot.pending=img.decode().then(()=>{
+        if(rev!==slot.revision)return;
+        slot.image=img;slot.src=thumb.src=src;thumb.hidden=reset.hidden=false;
+        pick.lastChild.textContent='更换'+side+'侧照片';
+      });
+    };
     input.onchange=()=>{
       const file=input.files[0];input.value='';if(!file)return;
       if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>15000000){
@@ -681,7 +690,7 @@ const studioOpen = (() => {
           const c=crop.getContext('2d');c.fillStyle='#eee9df';c.fillRect(0,0,600,840);
           c.filter='grayscale(1) sepia(.12) contrast(1.07)';
           c.drawImage(img,(600-w)/2,(840-h)/2,w,h);
-          slot.image=crop;thumb.src=crop.toDataURL('image/jpeg',.85);
+          slot.image=crop;slot.src=thumb.src=crop.toDataURL('image/jpeg',.85);savePhotos();
           thumb.hidden=reset.hidden=false;pick.lastChild.textContent='更换'+side+'侧照片';status.textContent='';
         }catch{status.textContent='图片无法读取，请换一张照片。'}
         finally{URL.revokeObjectURL(url)}
@@ -741,7 +750,7 @@ const studioOpen = (() => {
       cropped.height=cropped.width=Math.min(1080,size);
       cropped.getContext('2d').drawImage(img,(img.naturalWidth-size)/2,(img.naturalHeight-size)/2,size,size,0,0,cropped.width,cropped.height);
       thumbnail.src=cropped.toDataURL('image/jpeg',.94);
-      thumbnail.hidden=false;cover=cropped;
+      thumbnail.hidden=false;cover=cropped;savePhotos();
     }catch{if(id===loadId)status.textContent='图片无法读取，请换一张图片。'}
   }
   el('import-art').onclick=()=>upload.click();
@@ -755,7 +764,7 @@ const studioOpen = (() => {
     const url=URL.createObjectURL(photo);
     await setArt(url,true);URL.revokeObjectURL(url);
   };
-  el('reset-art').onclick=()=>setArt(original);
+  el('reset-art').onclick=()=>setArt(original).then(savePhotos);
   const chat=el('conversation'), feeling=el('feeling'), talk=el('talk'), state=el('talk-state');
   function paragraph(value,style=''){
     const line=document.createElement('p');
@@ -826,6 +835,7 @@ const studioOpen = (() => {
       form.dataset.tint=window.recipeTint(plan);
     }else paragraph(data.notes.join(' · '),'suggestion');
     chat.scrollTop=initial?0:chat.scrollHeight;
+    if(!restoring&&stage){stage='song';mixRows=[];stash()}
   }
   talk.onclick=async()=>{
     const message=feeling.value.trim(),id=session;
@@ -841,7 +851,107 @@ const studioOpen = (() => {
     }finally{if(session===id)el("mixOpen").disabled=formula.inert=talk.disabled=false}
   };
   feeling.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();talk.click()}};
+  const shelfKey='scent.bottles.v1';
+  let bottleId='',stage='',mixRows=[],restoring=false,photoDB;
+  function photos(){
+    return photoDB??=new Promise((resolve,reject)=>{
+      const req=indexedDB.open('scent-pictures',1);
+      req.onupgradeneeded=()=>req.result.createObjectStore('pictures');
+      req.onsuccess=()=>resolve(req.result);
+      req.onerror=()=>reject(req.error);
+    });
+  }
+  function readShelf(){
+    try{return JSON.parse(localStorage.getItem(shelfKey)||'[]')}catch{return []}
+  }
+  function removePhotos(id){
+    photos().then(db=>db.transaction('pictures','readwrite').objectStore('pictures').delete(id)).catch(()=>{});
+  }
+  function savePhotos(){
+    if(!bottleId||restoring)return;
+    const id=bottleId,pictures=[cover?thumbnail.src:'',...snaps.map(x=>x.image?x.src:'')];
+    photos().then(db=>db.transaction('pictures','readwrite').objectStore('pictures').put(pictures,id))
+      .catch(()=>{status.textContent='照片未能保存到此浏览器。'});
+  }
+  function stash(){
+    if(!bottleId||restoring||!stage)return;
+    const entry={id:bottleId,stage,at:Date.now(),mixRows,plan,blend,session,trackGenre,
+      data:session?scentPair.snapshot():null,meta:el('analysis').textContent,
+      chat:[...chat.children].map(n=>[n.textContent,n.classList.contains('mine')]),
+      name:songInput.value,url:track.value,notes:notes.map(n=>n.value),title:perfume.value,
+      hint:perfume.placeholder,message:el('message').value,picked,variation,createdAt,
+      choices:['stickerSet','photoChoice','posterTheme'].map(id=>el(id).value)};
+    const list=[entry,...readShelf().filter(x=>x.id!==bottleId)];
+    try{
+      localStorage.setItem(shelfKey,JSON.stringify(list.slice(0,10)));
+      list.slice(10).forEach(x=>removePhotos(x.id));
+    }catch{status.textContent='此浏览器无法保存配方，请在调香台导出配方。'}
+  }
+  function shelf(){
+    const list=readShelf(),box=el('bottles'),rows=el('bottleList');
+    rows.replaceChildren();box.hidden=!list.length;if(!list.length)return;
+    box.querySelector('summary').textContent='我的香水 · '+list.length;
+    box.open=true;
+    for(const x of list){
+      const row=document.createElement('div'),open=document.createElement('button'),del=document.createElement('button');
+      open.type=del.type='button';
+      open.textContent=(x.title||x.name||x.mixRows.slice(0,2).map(r=>r.name).join('与')||x.hint)+' · '+(x.stage==='card'?'编辑海报':x.stage==='mix'?'继续调香':'查看配方')+' · '+new Date(x.at).toLocaleDateString('zh-CN');
+      open.onclick=()=>resumeBottle(x);
+      del.textContent='删除';
+      del.onclick=()=>{
+        if(!confirm('删除这瓶香水和保存的照片？'))return;
+        localStorage.setItem(shelfKey,JSON.stringify(readShelf().filter(r=>r.id!==x.id)));
+        removePhotos(x.id);shelf();
+      };
+      row.append(open,del);rows.append(row);
+    }
+  }
+  function resumeBottle(x){
+    start();restoring=true;
+    try{
+      if(x.data)scentPair.restore(x.data);
+      compose(x.session?{session:x.session,genre:x.trackGenre,name:x.name,notes:x.notes,recipe:x.plan,meta:x.meta,cloud:true,prose:x.chat[0]?.[0]}:null,x.url);
+      bottleId=x.id;stage=x.stage;mixRows=x.mixRows;plan=x.plan;blend=x.blend;
+      chat.replaceChildren();x.chat.forEach(([line,mine])=>paragraph(line,mine?'mine':''));
+      songInput.value=x.name;perfume.value=x.title;perfume.placeholder=x.hint;el('message').value=x.message;
+      notes.forEach((n,i)=>n.value=x.notes[i]);
+      ['stickerSet','photoChoice','posterTheme'].forEach((id,i)=>el(id).value=x.choices[i]);
+      picked=x.picked;variation=x.variation;createdAt=x.createdAt?new Date(x.createdAt):null;
+      restoreMixer(mixRows,plan);
+      if(stage==='card'){
+        if(blend.length){showFormula(blend);form.dataset.tint=recipeTint(blend);form.querySelector('.accords').hidden=true}
+        cardStage(true);heading.textContent='Your scent';refreshDraft();
+      }else if(stage==='mix')openMixer(null,x.notes,plan);
+      const rev=loadId;
+      photos().then(db=>{
+        const req=db.transaction('pictures').objectStore('pictures').get(x.id);
+        req.onsuccess=()=>{
+          if(bottleId!==x.id||!req.result||loadId!==rev)return;
+          const [art,...sides]=req.result;
+          if(art){original=art;setArt(art)}
+          sides.forEach((src,i)=>{if(src&&!snaps[i].image)snaps[i].restore(src)});
+          refreshDraft();
+        };
+      }).catch(()=>{});
+    }finally{restoring=false}
+  }
+  window.resumeBench=()=>{
+    const id=bottleId;
+    resumeSong();compose(null,'');
+    if(id)bottleId=id;
+  };
+  window.keepBlend=(rows,base)=>{
+    if(restoring)return;
+    if(!bottleId){
+      bottleId=crypto.randomUUID();session='';plan=base;blend=[];songInput.value=track.value=perfume.value=el('message').value='';chat.replaceChildren();
+    }
+    stage='mix';mixRows=rows;stash();
+  };
+  for(const event of ['input','change','click'])form.addEventListener(event,()=>{
+    if(stage==='card'&&(blend.length||perfume.value||songInput.value||el('message').value))queueMicrotask(stash);
+  });
   function start(){
+    bottleId='';stage='';shelf();
     request?.abort();
     request=null;
     run.disabled=false;run.textContent='分析歌曲';
@@ -873,9 +983,11 @@ const studioOpen = (() => {
     cardStage(true);
     preview(false);
     heading.textContent='Your scent';
+    stage='card';mixRows=rows;stash();savePhotos();
     refreshDraft();
   };
   function compose(data,url){
+    if(!restoring){bottleId=crypto.randomUUID();stage='';mixRows=[]}
     resetPicks();library.open=false;variation=0;el('stickerSet').value='auto';createdAt=null;el('photoChoice').value='auto';el('posterTheme').value='auto';
     snaps.forEach(slot=>slot.reset());
     showFormula([]);plan=[];blend=[];delete form.dataset.tint;
@@ -907,7 +1019,8 @@ const studioOpen = (() => {
     el('message').value='';
     preview(false);
     cardStage(!data);refreshDraft();
-    if(data)heading.textContent='Your song';
+    if(data){heading.textContent='Your song';stage='song';stash()}
+    else stage='card';
   }
   el('again').onclick=start;
   el('manual').onclick=()=>{start();compose(null,'')};

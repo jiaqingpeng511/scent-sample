@@ -1671,6 +1671,15 @@
 #versions{max-height:36vh;overflow:auto;margin-top:12px}
 #versions button{display:block;width:100%;text-align:left;border:0;border-top:1px solid #ddd;padding:13px 4px;background:transparent;font:14px/1.55 system-ui;cursor:pointer;color:inherit}
 #versions button:hover{background:#f6f5f1}
+</style><style>
+#bottles{grid-column:1/-1;margin:6px 0 18px;color:#3b453f;text-align:left}
+#bottles summary{cursor:pointer;font-size:15px;padding:10px 0}
+#bottles small{font-size:12px;opacity:.8}
+#bottleList{max-height:32vh;overflow:auto}
+#bottleList div{display:flex;align-items:center;border-bottom:1px solid #8884}
+#bottleList button{background:none;border:0;color:inherit;font-size:14px;padding:13px 4px;text-align:left;white-space:normal;overflow-wrap:anywhere;height:auto}
+#bottleList button:first-child{flex:1}
+#bottleList button:last-child{font-size:12px;opacity:.75;min-width:44px;text-align:center}
 </style></head>
 <body>
   <header class="site-header">
@@ -1943,6 +1952,7 @@
       <h2 id="modal-title">Your song</h2>
       <form id="studio">
         <div id="importSong">
+          <details id="bottles" hidden><summary>我的香水</summary><small>仅保存在此浏览器，最近 10 瓶。清除网站数据后无法找回。</small><div id="bottleList"></div></details>
           <label>歌曲<input id="sourceLink" maxlength="1800" placeholder="输入歌名或复制链接"></label>
           <button type="button" id="analyze" class="primary">分析歌曲</button>
           <button type="button" id="manual">自己调香</button><div id="versions" hidden></div>
@@ -2205,7 +2215,7 @@
     });
   </script>
   <script src="assets/qrcode.js"></script>
-  <script src="assets/library.js"></script><script src="assets/bench.js?v=11"></script><script src="assets/photography.js"></script><script src="assets/simplify.js"></script><script src="assets/scene-map.js"></script><script src="assets/sense.js?v=93"></script><script src="assets/listen.js?v=98"></script><script src="assets/studio.js?v=98"></script><script src="assets/turn.min.js?v=10"></script><script src="assets/melt.js?v=13"></script><link rel="stylesheet" href="assets/mix.css?v=12"><script src="assets/mix.js?v=20"></script><script src="assets/idle.js?v=12"></script><script>
+  <script src="assets/library.js"></script><script src="assets/bench.js?v=11"></script><script src="assets/photography.js"></script><script src="assets/simplify.js"></script><script src="assets/scene-map.js"></script><script src="assets/sense.js?v=93"></script><script src="assets/listen.js?v=99"></script><script src="assets/studio.js?v=99"></script><script src="assets/turn.min.js?v=10"></script><script src="assets/melt.js?v=13"></script><link rel="stylesheet" href="assets/mix.css?v=12"><script src="assets/mix.js?v=21"></script><script src="assets/idle.js?v=12"></script><script>
 (() => {
   const sleeve = document.querySelector('.pressing');
   const vinyl = sleeve.querySelector('.share-disc i');

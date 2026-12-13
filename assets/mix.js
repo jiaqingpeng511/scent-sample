@@ -405,6 +405,7 @@ function update(){
  for(const [a,w] of log)sums.set(a,(sums.get(a)||0)+w)
  items=[...sums].sort((a,b)=>b[1]-a[1])
  total=items.reduce((s,x)=>s+x[1],0)
+ if(items.length)window.keepBlend?.(items.map(([a,mg])=>({name:a.name,mg})),reference)
  rgb=mixture(items)
  d.style.setProperty('--blend','rgb('+rgb+')')
  liquid(total,rgb);bottle.setAttribute('aria-label','银盖玻璃香水瓶，已加入 '+mass(total)+' 克')
@@ -585,12 +586,15 @@ id('cardLab').onclick=()=>{
  d.close()
  if(!modalOpen()){
  if(musicArt()&&!document.getElementById('compose').hidden)resumeSong()
- else{document.querySelector('.begin-button').click();document.getElementById('manual').click()}
+ else if(window.resumeBench)window.resumeBench();else{document.querySelector('.begin-button').click();document.getElementById('manual').click()}
 }
  applyFormula(leaders,title,'#'+rgb.map(v=>v.toString(16).padStart(2,'0')).join(''),items.map(([a,mg])=>({name:a.name,mg})),tip,reference)
 }
 const entriesFor=rows=>rows.map(r=>[scentLibrary.find(a=>a.name===r.name),r.mg])
 window.recipeTint=rows=>'#'+mixture(entriesFor(rows)).map(v=>v.toString(16).padStart(2,'0')).join('')
+window.restoreMixer=(rows,base)=>{
+ log=entriesFor(rows);reference=base;history.length=future.length=0
+}
 window.openMixer=(x,names=[],recipe=[],adopt=false)=>{
  if(recipe.length&&recipe!==reference&&log.length){
   if(!confirm('用这次的歌曲配方替换调香台里的配方？取消可保留现有调配。'))return

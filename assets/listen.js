@@ -263,5 +263,13 @@ async function adjust(raw,old){
  p.prose=(line?line+'\n':'')+(excluded.length?'这回把'+excluded.join('、')+'拿掉了。':'')+(added.length?'我添了'+added.join('、').replace(/、([^、]+)$/,'和$1')+'。':JSON.stringify(previous.recipe)===JSON.stringify(p.recipe)?'这一版的分量照旧。':'分量也跟着调了调。');
  return p;
 }
-return {search,make,adjust}
+function snapshot(){
+ return {scores,parts,banned:[...banned],locked:[...locked],initial,initialParts,lastStory,trackContext,history};
+}
+function restore(x){
+ generation++;
+ ({scores,parts,initial,initialParts,lastStory,trackContext,history}=x);
+ banned=new Set(x.banned);locked=new Map(x.locked);
+}
+return {search,make,adjust,snapshot,restore}
 })();
