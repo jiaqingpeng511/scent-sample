@@ -365,5 +365,18 @@ function restore(x){
  ({scores,parts,initial,initialParts,lastStory,trackContext,history}=x);
  banned=new Set(x.banned);locked=new Map(x.locked);
 }
-return {search,make,adjust,snapshot,restore}
+async function translate(name){
+ const primary=await connect();
+ if(!primary)return '';
+ const signal=deadline(null,12000);
+ for(const url of [primary,...routes.filter(x=>x!==primary)]){
+   try{
+     const r=await fetch(url,{method:'POST',credentials:'omit',signal,body:JSON.stringify({task:'translate',song:name,notes:[]})});
+     if(!r.ok)return '';
+     return (await r.json()).english||'';
+   }catch{if(signal.aborted)break}
+ }
+ return '';
+}
+return {search,make,adjust,snapshot,restore,translate}
 })();
