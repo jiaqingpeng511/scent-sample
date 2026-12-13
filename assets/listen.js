@@ -111,7 +111,7 @@ async function search(input,signal){
 let history=[],generation=0;
 async function compose(scene,signal){
  try{
- const timeout=AbortSignal.timeout(18000);
+ const timeout=AbortSignal.timeout(scene?26000:18000);
  const r=await fetch('https://scent-sample-api.scent-cloud-api.workers.dev/compose',{
  method:'POST',headers:{'Content-Type':'application/json'},signal:signal?AbortSignal.any([signal,timeout]):timeout,
  body:JSON.stringify({song:trackContext,notes:plan().recipe.map(x=>x.name),scene,history})});
@@ -193,7 +193,8 @@ async function adjust(raw,old){
  }
  if(ai){
  if(pos&&ai.prefer.length){words(ai.prefer.join(' '),1.45);changed=true}
- if(neg.test(msg))for(const n of ai.avoid){
+ const unknownExclusion=clauses.some(c=>neg.test(c)&&!groups.some(([re])=>re.test(c))&&!scentLibrary.some(x=>c.includes(x.name)));
+ if(unknownExclusion)for(const n of ai.avoid){
  const layer=scentLibrary.find(x=>x.name===n)?.layer;
  const label=['前调','中调','后调'][layer];
  if(locked.has(layer)||msg.includes('保留'+label)||msg.includes(label+'不变'))continue;
