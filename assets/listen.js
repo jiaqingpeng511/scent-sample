@@ -54,11 +54,13 @@ function same(a,b){
  const names=x=>Object.entries(aliases).find(([n,v])=>clean(x)===n||v.includes(clean(x)))?.[0]||clean(x);
  return !!a&&!!b&&(names(a)===names(b)||b.split(/\s+(?:&|\/|feat\.)\s+/i).some(x=>names(x)===names(a)));
 }
-const known={'163cn.tv/bm9HFZyo':['望春风','陶喆',1416149934],'music.163.com/150660':['望春风','陶喆',1416149934],'163cn.tv/bm7bPBcY':['Riding With the King','Eric Clapton']};
+const splitCredit=name=>name.match(/^(.+?)\s*[(（\[]\s*(?:feat(?:uring)?|ft)\.?\s+(.+?)[)）\]]\s*$/i);
+const girl=['那个女孩','陶喆 / 卢广仲',1305657769,'再见你好吗'];
+const known={'163cn.tv/bm9iOLUd':girl,'music.163.com/26425119':girl,'163cn.tv/bm9HFZyo':['望春风','陶喆',1416149934],'music.163.com/150660':['望春风','陶喆',1416149934],'163cn.tv/bm7bPBcY':['Riding With the King','Eric Clapton']};
 async function search(input,signal){
  const link=input.match(/https?:\/\/[^\s<>「」【】，。！；）]+/i)?.[0]||'';
  let title=input.match(/《([^》]+)》/)?.[1]?.trim();
- let artist=input.match(/分享\s*(.+?)的单曲/)?.[1]?.split(' / ')[0].trim();
+ let artist=input.match(/分享\s*(.+?)的单曲/)?.[1]?.trim();
  let term=input.replace(link,'').replace(/\s*[(（]来自.*$/,'').trim(),params,hit;
  if(link){
  const u=new URL(link);
@@ -81,6 +83,8 @@ async function search(input,signal){
  }
  }
  }
+ const singers=artist?.split(/\s*[/／]\s*/).filter(Boolean)||[];
+ artist=singers[0];
  if(title)term=[title,artist].filter(Boolean).join(' ');
  if(!params&&!term)throw Error('这条短链接没有带出歌名，请在链接前补上歌名，或粘贴完整分享文字。');
  const cn=/[一-鿿]/.test(term),regions=cn?['tw','hk','us']:['us','gb'];
@@ -90,8 +94,13 @@ async function search(input,signal){
  const rows=await lookup(params||{term:term.slice(0,140),entity:'song',limit:20,country},signal).catch(()=>[]);
  for(const row of rows){
  if(!row.trackName||candidates.some(x=>x.trackId===row.trackId))continue;
- const n=clean(row.trackName),a=clean(row.artistName),q=clean(term);
- if(title&&n!==clean(title))continue;
+ const credit=splitCredit(row.trackName);
+ const n=clean(credit?.[1]||row.trackName),a=clean(row.artistName),q=clean(term);
+ if(title&&n!==clean(title)&&clean(row.trackName)!==clean(title))continue;
+ const credited=[row.artistName,credit?.[2]].filter(Boolean).join(' / ');
+ if(singers.length>1&&!singers.every(x=>same(x,credited))&&row.trackId!==hit?.[2])continue;
+ if(credit){row.trackName=credit[1];row.artistName=credited}
+ if(singers.length>1)row.artistName=singers.join(' / ');
  row.rank=(n===q?5:0)+(q===a+n||q===n+a?9:0)+(same(artist,row.artistName)?10:0)+(!/live|remix|现场|伴奏|翻唱/i.test(simplify(row.trackName))?1:0)+(row.previewUrl?1:0);
  candidates.push(row);
  }
@@ -100,9 +109,9 @@ async function search(input,signal){
  }
  if(hit?.[2]&&!candidates.some(x=>x.trackId===hit[2])){
  const backup=await lookup({id:hit[2],country:'tw'},signal).catch(()=>[]);
- candidates.unshift(backup[0]||{trackName:hit[0],artistName:hit[1],trackId:hit[2],collectionName:'David Tao',primaryGenreName:'華語流行樂'});
+ candidates.unshift({collectionName:hit[3]||'David Tao',primaryGenreName:'華語流行樂',...backup[0],trackName:hit[0],artistName:hit[1],trackId:hit[2]});
  }
- if(!candidates.length&&title&&artist)candidates.push({trackName:title,artistName:artist,trackId:0});
+ if(!candidates.length&&title&&artist)candidates.push({trackName:title,artistName:singers.join(' / '),trackId:0});
  if(!candidates.length)throw Error('没有找到对应的录音。请补上歌手，或选择自己调香。');
  const song=candidates[0];
  const auto=params||same(artist,song.artistName)||song.rank>=9||hit&&!artist;
