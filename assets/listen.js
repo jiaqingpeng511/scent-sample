@@ -30,11 +30,27 @@ async function audio(url,signal){
   total+=power;vol.push(Math.log(.001+Math.sqrt(power/320)));
  }
  if(total<.001)return;
- const attacks=vol.filter((v,i)=>i&&v-vol[i-1]>.4).length/vol.length;
+ // Count distinct accents, ignoring silence and consecutive frames of one attack.
+ const ordered=vol.slice().sort((a,b)=>a-b),quantile=q=>ordered[Math.floor(q*ordered.length)];
+ const floor=quantile(.85)-2.6;
+ let hits=0,last=-6;
+ for(let i=2;i<vol.length;i++){
+   if(i-last>=5&&vol[i]>floor&&vol[i]-Math.min(vol[i-1],vol[i-2])>.38){hits++;last=i}
+ }
+ const attacks=hits/(vol.length*.02);
  const clamp=v=>Math.max(-1,Math.min(1,v));
- const dims=[clamp((hf/total-.12)*5),clamp((bass/total-.24)*3),clamp((attacks-.08)*8),clamp((Math.max(...vol)-vol.sort((a,b)=>a-b)[Math.floor(vol.length*.1)]-1.6)*.7)];
- dims.forEach((v,i)=>{words(axes[i][0],v*.14);words(axes[i][1],-v*.14)});
- parts[0]+=Math.round(dims[0]*4+dims[2]*2);parts[2]+=Math.round(dims[1]*5);parts[1]=100-parts[0]-parts[2];return dims;
+ const dims=[clamp((hf/total-.115)*8),clamp((bass/total-.37)*4),clamp((attacks-3)*.34),clamp((quantile(.9)-quantile(.1)-1)*.95)];
+ const [light,body,pulse,contrast]=dims;
+ words(axes[0][light>0?0:1],Math.abs(light)*.28);
+ if(pulse<.22&&body>0)words('黑胡椒 生姜',-.1);
+ words(body>0?'岩兰草 檀香 琥珀':'浮木 白麝香',Math.abs(body)*.42);
+ if(body>0){
+   words('黑醋栗 无花果',body*.23);
+   words(pulse>.22?'生姜 小豆蔻 雪松':light<.1?'无花果叶 白茶 檀香':'罗勒 鼠尾草 岩兰草',body*.28);
+ }else words('水汽 青叶 白茶 铃兰',-body*.24);
+ words(pulse>0?'青柠 生姜 粉红胡椒 罗勒 雪松':'苦橙叶 橙花 白茶 洋甘菊 白麝香',Math.abs(pulse)*.44);
+ words(contrast>0?'葡萄柚 黑胡椒 乳香 岩兰草':'佛手柑 无花果叶 鼠尾草 檀香',Math.abs(contrast)*.33);
+ parts[0]+=Math.round(light*4+pulse*4);parts[2]+=Math.round(body*7);parts[1]=100-parts[0]-parts[2];return dims;
 }
 const lookupCache=new Map();
 function lookup(params,signal){
@@ -150,9 +166,9 @@ async function make(song,signal){
  const task=sceneSense.match(context,4500);
  scores=scentLibrary.map(()=>0);parts=[23,43,34];banned=new Set();locked=new Map();lastStory='';
  const styles=palettes.filter(([,pattern])=>new RegExp(pattern,'i').test(genre));
- for(const [,pattern,notes] of styles)words(notes,.29/Math.sqrt(styles.length));
- for(const [pattern,notes] of cues)if(new RegExp(pattern,'i').test(name))words(notes,.23);
- const blues=/blues|蓝调/i.test(genre),rock=/rock|摇滚/i.test(genre);
+ for(const [,pattern,notes] of styles)words(notes,/^(华语流行乐|流行乐|pop|mandopop)$/i.test(genre) ? .09 : .29/Math.sqrt(styles.length));
+ for(const [pattern,notes] of cues)if(new RegExp(pattern,'i').test(name))words(notes,.12);
+ const blues=/\bblues\b|蓝调/i.test(genre)&&!/rhythm.*blues|节奏蓝调/i.test(genre),rock=/rock|摇滚/i.test(genre);
  if(blues)words('葡萄柚 黑胡椒 烟茶 小豆蔻 岩兰草 愈创木',.32);
  if(blues&&rock){words('葡萄柚 黑胡椒 烟茶 雪松',.44);words('雪松 烟茶',.45);parts=[28,34,38]}
  const coverTask=(async()=>{
@@ -164,12 +180,12 @@ async function make(song,signal){
  try{dims=await audio(song.previewUrl,signal)}catch{}
  const sense=await task;
  if(signal.aborted)throw Error('取消');
- if(sense.used)semantic(sense.similar,.09);
+ if(sense.used)semantic(sense.similar,dims ? .035 : .09);
  let chosen=sense.ranked.find(x=>x.hits.length);
  if(!chosen&&sense.ranked[0]?.score>.48)chosen=sense.ranked[0];
  const mood=blues&&rock?'公路':rock||/metal|punk/i.test(genre)?'摇滚':/dance|舞曲|electronic/i.test(genre)?'舞池':/jazz|爵士/i.test(genre)?'咖啡馆':/folk|民谣|country/i.test(genre)?'田野':dims?.[0]<-.25?'夜晚':dims?.[2]>.35?'旅行':'茶馆';
  const scene=chosen||sense.ranked.find(x=>x.tags.includes(mood));
- if(chosen)words(chosen.notes,.18);
+ if(chosen)words(chosen.notes,dims ? .07 : .18);
  let prose=scene?.story||'';
  if(name==='望春风'&&same('陶喆',artist)){
  words('苦橙叶 橙花 白茶 柏木 白麝香',.5);words('苦橙叶 橙花 柏木',.35);
@@ -177,7 +193,11 @@ async function make(song,signal){
  }
  if(blues&&rock&&/riding with the king/i.test(name))prose='那天穿了我最好的一套西装，坐进凯迪拉克里去。朋友问我，上哪儿？我将两只脚往前一伸，说，先绕城开一圈，叫他们看看我。';
  if(signal.aborted)throw Error('取消');
- trackContext=[artist,name,genre,album,year,chosen?.hits?.join(" "),dims?dims[0]>.25?'明亮':'柔和':''].filter(Boolean).join('，');
+ const sound=dims?dims.map((v,i)=>[
+ ['音色偏暗','音色均衡','高频明亮'],['低频轻','低频适中','低频厚实'],
+ ['起音稀疏舒缓','起音适中','起音密集跳跃'],['强弱平稳','强弱适中','强弱起伏明显']
+ ][i][v<-.22?0:v>.22?2:1]).join('、'):'';
+ trackContext=[artist,name,genre,sound,album,year].filter(Boolean).join('，');
 
  const pending=compose('',signal);
  const cover=await coverTask;
@@ -185,7 +205,7 @@ async function make(song,signal){
  const refine=async active=>{
  const ai=await pending;
  if(!ai||id!==generation||signal.aborted||!active())return null;
- words(ai.prefer.join(' '),(blues&&rock) ? .08 : .22);
+ words(ai.prefer.join(' '),(blues&&rock) ? .08 : dims ? .14 : .22);
  initial=scores.slice();lastStory=ai.story;
  return {...plan(),cloud:true,prose:ai.story};
  };

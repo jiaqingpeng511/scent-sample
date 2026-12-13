@@ -1057,7 +1057,9 @@ const studioOpen = (() => {
         compose(data,link);
         const watch=new AbortController();
         const stop=()=>watch.abort();
-        for(const event of ['pointerdown','keydown','input','click']) document.addEventListener(event,stop,{capture:true,signal:watch.signal});
+        for(const event of ['pointerdown','keydown','input','click']) form.addEventListener(event,e=>{
+          if(e.target.closest('button,input,textarea,select,#song-formula'))stop();
+        },{capture:true,signal:watch.signal});
         const active=()=>!watch.signal.aborted&&session===data.session&&!request&&!el('compose').hidden;
         data.refine(active).then(result=>{
           if(!result||!active())return;
