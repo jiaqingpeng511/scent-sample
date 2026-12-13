@@ -1,0 +1,2272 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="SCENT SAMPLE — 一首歌，一瓶香水。来闻闻海边晒过的衬衫、松林里的橘子皮。">
+  <title>SCENT SAMPLE — Music becomes scent</title>
+  <style>
+    :root {
+      --paper: #f2efe7;
+      --paper-deep: #e8e2d6;
+      --ink: #171716;
+      --muted: #747067;
+      --line: rgba(23, 23, 22, 0.15);
+      --wine: #742637;
+      --moss: #27493e;
+      --amber: #a56831;
+      --ice: #aabcc0;
+      --white: #faf8f2;
+      --ease: cubic-bezier(0.2, 0, 0, 1);
+      --serif: Georgia, "Times New Roman", "Songti SC", serif;
+      --sans: "Helvetica Neue", "Microsoft YaHei", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--paper);
+    }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 78% 14%, rgba(255, 255, 255, 0.56), transparent 24%),
+        var(--paper);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    button,
+    a {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .site-header {
+      position: fixed;
+      z-index: 1000;
+      inset: 0 0 auto;
+      height: 76px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      padding: 0 clamp(22px, 3vw, 52px);
+      color: var(--ink);
+      pointer-events: none;
+    }
+
+    .site-header::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      background: linear-gradient(
+        to bottom,
+        rgba(242, 239, 231, 0.96) 0%,
+        rgba(242, 239, 231, 0.72) 60%,
+        rgba(242, 239, 231, 0) 100%
+      );
+      backdrop-filter: blur(3px);
+    }
+
+    .brand {
+      width: fit-content;
+      pointer-events: auto;
+      display: flex;
+      align-items: baseline;
+      gap: 11px;
+    }
+
+    .brand strong {
+      font-family: var(--serif);
+      font-size: 17px;
+      font-weight: 400;
+      letter-spacing: 0.015em;
+    }
+
+    .brand span {
+      color: var(--muted);
+      font-size: 9px;
+      letter-spacing: 0.16em;
+    }
+
+    .main-nav {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      pointer-events: auto;
+    }
+
+    .main-nav a,
+    .header-meta {
+      position: relative;
+      color: var(--muted);
+      font-size: 9px;
+      letter-spacing: 0.17em;
+      text-transform: uppercase;
+    }
+
+    .main-nav a::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 100%;
+      bottom: -6px;
+      height: 1px;
+      background: currentColor;
+      transition: right 220ms var(--ease);
+    }
+
+    .main-nav a:hover::after {
+      right: 0;
+    }
+
+    .header-actions {
+      justify-self: end;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      pointer-events: auto;
+    }
+
+    .header-meta {
+      color: var(--ink);
+    }
+
+    .begin-button {
+      height: 38px;
+      padding: 0 17px;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--paper);
+      background: var(--ink);
+      border: 1px solid var(--ink);
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 220ms var(--ease), background 220ms var(--ease);
+    }
+
+    .begin-button span {
+      font-size: 9px;
+      letter-spacing: 0.15em;
+    }
+
+    .begin-button i {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--wine);
+      box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.09);
+    }
+
+    .begin-button:hover {
+      transform: translateY(-2px);
+      background: var(--wine);
+    }
+
+    .begin-button:active {
+      transform: scale(0.97);
+    }
+
+    .begin-button:focus-visible,
+    .index-button:focus-visible,
+    .close-modal:focus-visible,
+    .modal-submit:focus-visible,
+    .song-input:focus-visible {
+      outline: 2px solid var(--wine);
+      outline-offset: 4px;
+    }
+
+    .vertical-rail {
+      position: fixed;
+      z-index: 800;
+      left: 18px;
+      top: 50%;
+      transform: translateY(-50%) rotate(180deg);
+      writing-mode: vertical-rl;
+      color: rgba(23, 23, 22, 0.46);
+      font-size: 8px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      pointer-events: none;
+    }
+
+    .gallery-scroll {
+      position: relative;
+      height: 470vh;
+      min-height: 3200px;
+      background: var(--paper);
+    }
+
+    .gallery-stage {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      min-height: 700px;
+      overflow: hidden;
+    }
+
+    .gallery-stage::before,
+    .gallery-stage::after {
+      content: "";
+      position: absolute;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .gallery-stage::before {
+      width: 54vw;
+      height: 54vw;
+      left: 22%;
+      top: 13%;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.58) 0%, rgba(255, 255, 255, 0) 68%);
+    }
+
+    .gallery-stage::after {
+      width: 1px;
+      height: 62vh;
+      top: 18vh;
+      left: 50%;
+      background: linear-gradient(to bottom, transparent, rgba(23, 23, 22, 0.08), transparent);
+    }
+
+    .gallery-heading {
+      position: absolute;
+      z-index: 30;
+      top: 90px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 360px;
+      text-align: center;
+    }
+
+    .eyebrow {
+      display: block;
+      color: var(--muted);
+      font-size: 8px;
+      line-height: 1.6;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+    }
+
+    .gallery-heading h1 {
+      margin: 11px 0 8px;
+      font-family: var(--serif);
+      font-size: clamp(25px, 2.1vw, 34px);
+      font-weight: 400;
+      line-height: 1.1;
+      letter-spacing: -0.025em;
+    }
+
+    .gallery-heading p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1.55;
+      letter-spacing: 0.03em;
+    }
+
+    .gallery-axis {
+      position: absolute;
+      z-index: 32;
+      top: 198px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 52vw;
+      height: 1px;
+      background: rgba(23, 23, 22, 0.13);
+    }
+
+    .gallery-axis::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      height: 100%;
+      width: var(--gallery-progress, 0%);
+      background: var(--wine);
+      transition: width 100ms linear;
+    }
+
+    .work-viewport {
+      position: absolute;
+      z-index: 10;
+      inset: 0;
+      overflow: hidden;
+    }
+
+    .work-slide {
+      position: absolute;
+      top: 53%;
+      left: 50%;
+      width: min(880px, 72vw);
+      height: min(570px, 68vh);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      will-change: transform, opacity;
+      transform-origin: 50% 50%;
+    }
+
+    .art-composition {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: rotate(-1.2deg);
+      transition: transform 520ms var(--ease);
+    }
+
+    .work-slide.is-active .art-composition {
+      transform: rotate(0deg);
+    }
+
+    .album-frame {
+      position: relative;
+      z-index: 1;
+      width: clamp(285px, 31vw, 460px);
+      aspect-ratio: 1;
+      box-shadow:
+        0 2px 3px rgba(0, 0, 0, 0.08),
+        0 30px 60px rgba(42, 36, 29, 0.16);
+      transition: transform 620ms var(--ease), box-shadow 620ms var(--ease);
+    }
+
+    .work-slide.is-active .album-frame {
+      transform: translateX(-9%) rotate(-2.5deg);
+      box-shadow:
+        0 3px 5px rgba(0, 0, 0, 0.08),
+        0 36px 80px rgba(42, 36, 29, 0.2);
+    }
+
+    .cover {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+
+    .cover::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+      pointer-events: none;
+    }
+
+    .cover-meta {
+      position: absolute;
+      z-index: 5;
+      top: 15px;
+      left: 17px;
+      right: 17px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 7px;
+      letter-spacing: 0.19em;
+      text-transform: uppercase;
+    }
+
+    .cover-name {
+      position: absolute;
+      z-index: 5;
+      left: 18px;
+      bottom: 17px;
+      font-family: var(--serif);
+      font-size: clamp(20px, 2vw, 31px);
+      line-height: 0.98;
+      letter-spacing: -0.035em;
+    }
+
+    .cover-a {
+      color: #eee9dc;
+      background: #191918;
+    }
+
+    .cover-a::before {
+      content: "";
+      position: absolute;
+      width: 68%;
+      aspect-ratio: 1;
+      top: 16%;
+      left: 16%;
+      border-radius: 50%;
+      border: 1px solid rgba(239, 233, 220, 0.74);
+      box-shadow:
+        0 0 0 28px rgba(239, 233, 220, 0.045),
+        0 0 0 29px rgba(239, 233, 220, 0.24),
+        0 0 0 55px rgba(239, 233, 220, 0.035);
+    }
+
+    .cover-a .cover-cut {
+      position: absolute;
+      width: 38%;
+      height: 12%;
+      right: -7%;
+      bottom: 20%;
+      background: var(--wine);
+      transform: rotate(-13deg);
+    }
+
+    .cover-a .cover-line {
+      position: absolute;
+      width: 1px;
+      height: 72%;
+      top: 10%;
+      left: 67%;
+      background: rgba(239, 233, 220, 0.42);
+      transform: rotate(28deg);
+    }
+
+    .cover-b {
+      color: #15333f;
+      background:
+        radial-gradient(circle at 63% 30%, rgba(255, 255, 255, 0.62), transparent 19%),
+        linear-gradient(145deg, #cbd9d9, #8fa8ad);
+    }
+
+    .cover-b::before {
+      content: "";
+      position: absolute;
+      width: 58%;
+      height: 36%;
+      top: 33%;
+      left: 23%;
+      border: 1px solid rgba(19, 49, 60, 0.65);
+      transform: rotate(-13deg);
+      box-shadow:
+        0 18px 0 -17px rgba(19, 49, 60, 0.55),
+        0 36px 0 -35px rgba(19, 49, 60, 0.4);
+    }
+
+    .cover-b .cover-line {
+      position: absolute;
+      width: 54%;
+      height: 1px;
+      top: 46%;
+      left: 27%;
+      background: rgba(19, 49, 60, 0.65);
+      transform: rotate(40deg);
+    }
+
+    .cover-b .cover-cut {
+      position: absolute;
+      width: 30%;
+      aspect-ratio: 1;
+      right: -8%;
+      top: -8%;
+      border-radius: 50%;
+      background: rgba(235, 244, 242, 0.3);
+    }
+
+    .cover-c {
+      color: #371f17;
+      background: #d9bd8e;
+    }
+
+    .cover-c::before {
+      content: "";
+      position: absolute;
+      width: 50%;
+      aspect-ratio: 1;
+      top: 17%;
+      left: 24%;
+      border-radius: 50%;
+      background: #8c4024;
+      box-shadow: 0 25% 0 18% rgba(55, 31, 23, 0.12);
+    }
+
+    .cover-c::after {
+      content: "";
+      position: absolute;
+      left: 12%;
+      right: 12%;
+      bottom: 20%;
+      height: 1px;
+      background: rgba(55, 31, 23, 0.54);
+      box-shadow:
+        0 5px 0 rgba(55, 31, 23, 0.34),
+        0 10px 0 rgba(55, 31, 23, 0.2);
+    }
+
+    .cover-c .cover-cut {
+      position: absolute;
+      width: 14%;
+      height: 31%;
+      right: 4%;
+      top: -8%;
+      background: #45291e;
+      transform: rotate(18deg);
+    }
+
+    .cover-d {
+      color: #ede3cf;
+      background: #24473d;
+    }
+
+    .cover-d::before {
+      content: "";
+      position: absolute;
+      width: 62%;
+      aspect-ratio: 1;
+      left: 18%;
+      top: 15%;
+      border-radius: 50%;
+      background: var(--wine);
+      clip-path: polygon(0 0, 100% 0, 100% 68%, 0 100%);
+    }
+
+    .cover-d::after {
+      content: "A / 01";
+      position: absolute;
+      right: 15px;
+      top: 15px;
+      font-size: 7px;
+      letter-spacing: 0.19em;
+    }
+
+    .cover-d .cover-line {
+      position: absolute;
+      width: 54%;
+      height: 1px;
+      left: 23%;
+      bottom: 25%;
+      background: rgba(237, 227, 207, 0.58);
+      transform: rotate(-14deg);
+    }
+
+    .cover-d .cover-cut {
+      position: absolute;
+      width: 29%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      border: 1px solid rgba(237, 227, 207, 0.56);
+      right: 4%;
+      bottom: -8%;
+    }
+
+    .bottle-wrap {
+      position: relative;
+      z-index: 4;
+      width: clamp(130px, 13.3vw, 205px);
+      height: clamp(275px, 40vh, 420px);
+      margin-left: clamp(-38px, -2.5vw, -18px);
+      transform: translateY(8%) translateX(12%) rotate(4deg);
+      opacity: 0.78;
+      filter: drop-shadow(0 28px 28px rgba(42, 33, 25, 0.2));
+      transition:
+        transform 700ms var(--ease),
+        opacity 700ms var(--ease);
+    }
+
+    .work-slide.is-active .bottle-wrap {
+      transform: translateY(5%) translateX(0) rotate(1.2deg);
+      opacity: 1;
+    }
+
+    .bottle-cap {
+      width: 35%;
+      height: 8%;
+      min-height: 25px;
+      margin: 0 auto;
+      border-radius: 4px 4px 1px 1px;
+      background: var(--cap, var(--ink));
+      box-shadow:
+        inset 8px 0 11px rgba(255, 255, 255, 0.12),
+        inset -8px 0 12px rgba(0, 0, 0, 0.13);
+    }
+
+    .bottle-neck {
+      width: 23%;
+      height: 6%;
+      min-height: 18px;
+      margin: 0 auto;
+      border-left: 1px solid rgba(61, 73, 67, 0.52);
+      border-right: 1px solid rgba(61, 73, 67, 0.52);
+      background: var(--glass, rgba(220, 229, 222, 0.5));
+    }
+
+    .bottle {
+      position: relative;
+      width: 100%;
+      height: 86%;
+      overflow: hidden;
+      border: 1px solid var(--glass-line, #7b9187);
+      border-radius: 8px 8px 13px 13px;
+      background:
+        linear-gradient(103deg, rgba(255, 255, 255, 0.64), transparent 31%),
+        var(--glass, rgba(220, 229, 222, 0.5));
+      box-shadow:
+        inset -22px 0 24px rgba(52, 54, 47, 0.07),
+        inset 10px 0 18px rgba(255, 255, 255, 0.28);
+    }
+
+    .liquid {
+      position: absolute;
+      inset: 21% 5px 5px;
+      border-radius: 0 0 9px 9px;
+      background:
+        linear-gradient(to right, rgba(255, 255, 255, 0.08), transparent 52%),
+        var(--liquid, rgba(179, 166, 132, 0.45));
+      transition: background 500ms var(--ease);
+    }
+
+    .liquid::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 1px;
+      background: rgba(255, 255, 255, 0.4);
+    }
+
+    .bottle-label {
+      position: absolute;
+      top: 28%;
+      left: 14%;
+      right: 14%;
+      height: 49%;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      color: var(--label-ink, var(--ink));
+      background: var(--label-bg, #f3eddf);
+      box-shadow: 0 8px 16px rgba(35, 29, 21, 0.13);
+    }
+
+    .label-cover {
+      position: relative;
+      flex: 1;
+      overflow: hidden;
+      transform: scale(1);
+    }
+
+    .label-cover .cover-meta {
+      display: none;
+    }
+
+    .label-cover .cover-name {
+      display: none;
+    }
+
+    .label-cover::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.11);
+    }
+
+    .label-text {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 5px;
+      font-size: clamp(5px, 0.48vw, 7px);
+      line-height: 1.3;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+    }
+
+    .label-text strong {
+      display: block;
+      font-family: var(--serif);
+      font-size: clamp(8px, 0.8vw, 12px);
+      font-weight: 400;
+      letter-spacing: 0;
+      text-transform: none;
+    }
+
+    .label-text span {
+      white-space: nowrap;
+      opacity: 0.63;
+    }
+
+    .work-number {
+      position: absolute;
+      z-index: 35;
+      left: 50%;
+      top: 215px;
+      transform: translateX(-50%);
+      font-size: 8px;
+      letter-spacing: 0.18em;
+    }
+
+    .index-list {
+      position: absolute;
+      z-index: 35;
+      left: 50%;
+      top: 206px;
+      transform: translateX(-50%);
+      width: min(920px, 76vw);
+      display: flex;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .index-button {
+      min-width: 64px;
+      padding: 9px 0;
+      color: var(--muted);
+      background: transparent;
+      border: 0;
+      font-size: 8px;
+      letter-spacing: 0.16em;
+      cursor: pointer;
+      pointer-events: auto;
+      transition: color 180ms var(--ease);
+    }
+
+    .index-button:hover,
+    .index-button.is-active {
+      color: var(--ink);
+    }
+
+    .index-button.is-active::before {
+      content: "";
+      display: inline-block;
+      width: 4px;
+      height: 4px;
+      margin-right: 7px;
+      border-radius: 50%;
+      background: var(--wine);
+      vertical-align: 2px;
+    }
+
+    .work-copy {
+      position: absolute;
+      z-index: 40;
+      left: clamp(32px, 5.1vw, 82px);
+      bottom: clamp(35px, 5.5vh, 66px);
+      width: min(445px, 34vw);
+      transition: opacity 180ms var(--ease), transform 180ms var(--ease);
+    }
+
+    .work-copy.is-changing {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+
+    .work-kicker {
+      margin-bottom: 12px;
+      color: var(--wine);
+      font-size: 8px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .work-copy h2 {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: clamp(31px, 3.1vw, 49px);
+      font-weight: 400;
+      line-height: 0.98;
+      letter-spacing: -0.04em;
+    }
+
+
+    .work-note {
+      margin: 0 0 20px;
+      color: #514d47;
+      font-size: 11px;
+      line-height: 1.65;
+    }
+
+    .note-stack {
+      display: flex;
+      gap: 20px;
+      align-items: flex-start;
+    }
+
+    .note-group span {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--muted);
+      font-size: 7px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    .note-group strong {
+      font-family: var(--serif);
+      font-size: 12px;
+      font-weight: 400;
+    }
+
+    .work-meta-right {
+      position: absolute;
+      z-index: 35;
+      right: clamp(32px, 5.1vw, 82px);
+      bottom: clamp(96px, 10.4vh, 126px);
+      width: 220px;
+      text-align: right;
+    }
+
+    .scent-swatches {
+      display: flex;
+      justify-content: flex-end;
+      gap: 7px;
+      margin-bottom: 17px;
+    }
+
+    .scent-swatches i {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 1px solid rgba(23, 23, 22, 0.11);
+      background: var(--swatch);
+    }
+
+    .work-meta-right p {
+      margin: 0 0 15px;
+      color: var(--muted);
+      font-size: 8px;
+      line-height: 1.55;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .listen-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      padding-bottom: 5px;
+      border-bottom: 1px solid var(--ink);
+      font-size: 9px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      transition: gap 180ms var(--ease), color 180ms var(--ease);
+    }
+
+    .listen-link:hover {
+      gap: 17px;
+      color: var(--wine);
+    }
+
+    .fixed-create {
+      position: fixed;
+      z-index: 900;
+      right: clamp(18px, 3vw, 44px);
+      bottom: clamp(18px, 3vw, 35px);
+      height: 48px;
+      padding: 0 20px;
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      border: 0;
+      border-radius: 999px;
+      color: var(--paper);
+      background: var(--ink);
+      box-shadow: 0 12px 30px rgba(23, 23, 22, 0.16);
+      cursor: pointer;
+      transition: transform 200ms var(--ease), background 200ms var(--ease);
+    }
+
+    .fixed-create span {
+      font-size: 9px;
+      letter-spacing: 0.15em;
+    }
+
+    .fixed-create i {
+      width: 19px;
+      height: 19px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      color: var(--ink);
+      background: var(--paper);
+      font-style: normal;
+      font-size: 11px;
+    }
+
+    .fixed-create:hover {
+      transform: translateY(-3px);
+      background: var(--wine);
+    }
+
+    .fixed-create:active {
+      transform: scale(0.97);
+    }
+
+    .manifesto {
+      position: relative;
+      padding: clamp(110px, 14vw, 210px) clamp(28px, 7vw, 120px);
+      border-top: 1px solid var(--line);
+      background:
+        linear-gradient(90deg, transparent 49.93%, var(--line) 50%, transparent 50.07%),
+        var(--paper);
+    }
+
+    .section-label {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: clamp(70px, 8vw, 130px);
+      color: var(--muted);
+      font-size: 8px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .manifesto-copy {
+      display: grid;
+      grid-template-columns: minmax(0, 1.6fr) minmax(280px, 0.7fr);
+      gap: 9vw;
+      align-items: end;
+    }
+
+    .manifesto h2 {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: clamp(54px, 8vw, 125px);
+      font-weight: 400;
+      line-height: 0.88;
+      letter-spacing: -0.06em;
+    }
+
+    .manifesto h2 em {
+      color: var(--wine);
+      font-weight: 400;
+    }
+
+    .manifesto-side p {
+      margin: 0;
+      color: #4f4b45;
+      font-family: var(--serif);
+      font-size: clamp(18px, 1.45vw, 24px);
+      line-height: 1.42;
+    }
+
+    .manifesto-side small {
+      display: block;
+      margin-top: 28px;
+      color: var(--muted);
+      font-size: 9px;
+      line-height: 1.7;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .method {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      margin-top: clamp(100px, 12vw, 180px);
+      border-top: 1px solid var(--line);
+    }
+
+    .method-step {
+      min-height: 290px;
+      padding: 28px 32px 30px 0;
+      border-right: 1px solid var(--line);
+    }
+
+    .method-step + .method-step {
+      padding-left: 32px;
+    }
+
+    .method-step:last-child {
+      border-right: 0;
+    }
+
+    .method-step .number {
+      color: var(--wine);
+      font-size: 8px;
+      letter-spacing: 0.16em;
+    }
+
+    .method-step h3 {
+      margin: 68px 0 15px;
+      font-family: var(--serif);
+      font-size: clamp(24px, 2.3vw, 36px);
+      font-weight: 400;
+      letter-spacing: -0.03em;
+    }
+
+    .method-step p {
+      max-width: 290px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1.75;
+    }
+
+    .scent-section {
+      position: relative;
+      overflow: hidden;
+      padding: clamp(90px, 10vw, 150px) clamp(28px, 7vw, 120px);
+      color: #eee5d4;
+      background: #191918;
+    }
+
+    .scent-section .section-label {
+      color: #868078;
+    }
+
+    .scent-grid {
+      display: grid;
+      grid-template-columns: 0.8fr 1.2fr;
+      gap: 11vw;
+      align-items: center;
+    }
+
+    .scent-copy h2 {
+      margin: 0 0 28px;
+      font-family: var(--serif);
+      font-size: clamp(43px, 5.6vw, 82px);
+      font-weight: 400;
+      line-height: 0.96;
+      letter-spacing: -0.045em;
+    }
+
+    .scent-copy p {
+      max-width: 390px;
+      margin: 0;
+      color: #aaa296;
+      font-size: 11px;
+      line-height: 1.8;
+    }
+
+    .scent-index {
+      margin-top: 45px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+    }
+
+    .scent-index span {
+      color: #8d877d;
+      font-size: 8px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+    }
+
+    .ingredient-wheel {
+      position: relative;
+      aspect-ratio: 1;
+      max-width: 590px;
+      width: 100%;
+      justify-self: end;
+      border-radius: 50%;
+      border: 1px solid rgba(238, 229, 212, 0.17);
+      background:
+        radial-gradient(circle, rgba(242, 239, 231, 0.06) 0 18%, transparent 18.3%),
+        radial-gradient(circle, transparent 0 45%, rgba(242, 239, 231, 0.08) 45.2% 45.5%, transparent 45.8%),
+        radial-gradient(circle, transparent 0 67%, rgba(242, 239, 231, 0.08) 67.2% 67.5%, transparent 67.8%);
+    }
+
+    .ingredient-wheel::before,
+    .ingredient-wheel::after {
+      content: "";
+      position: absolute;
+      inset: 9%;
+      border-radius: 50%;
+      border: 1px solid rgba(238, 229, 212, 0.09);
+    }
+
+    .ingredient-wheel::after {
+      inset: 30%;
+    }
+
+    .wheel-center {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      text-align: center;
+    }
+
+    .wheel-center strong {
+      display: block;
+      font-family: var(--serif);
+      font-size: clamp(25px, 3vw, 44px);
+      font-weight: 400;
+    }
+
+    .wheel-center span {
+      display: block;
+      margin-top: 4px;
+      color: #8d877d;
+      font-size: 7px;
+      letter-spacing: 0.17em;
+      text-transform: uppercase;
+    }
+
+    .wheel-label {
+      position: absolute;
+      color: #b9b1a5;
+      font-size: 8px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .wheel-label::before {
+      content: "";
+      display: inline-block;
+      width: 5px;
+      height: 5px;
+      margin-right: 7px;
+      border-radius: 50%;
+      background: var(--dot);
+      vertical-align: 1px;
+    }
+
+    .wheel-label.l1 { top: 10%; left: 42%; --dot: #d5a2aa; }
+    .wheel-label.l2 { top: 22%; right: 12%; --dot: #c9af72; }
+    .wheel-label.l3 { top: 47%; right: 4%; --dot: #9c7d59; }
+    .wheel-label.l4 { bottom: 16%; right: 18%; --dot: #708e77; }
+    .wheel-label.l5 { bottom: 8%; left: 42%; --dot: #8ca4a1; }
+    .wheel-label.l6 { bottom: 30%; left: 7%; --dot: #c78055; }
+    .wheel-label.l7 { top: 24%; left: 11%; --dot: #9b7d9f; }
+
+    .share-section {
+      padding: clamp(100px, 13vw, 190px) clamp(28px, 7vw, 120px);
+      background: #e9e3d7;
+    }
+
+    .share-layout {
+      display: grid;
+      grid-template-columns: 0.8fr 1.2fr;
+      gap: 10vw;
+      align-items: center;
+    }
+
+    .share-copy h2 {
+      margin: 0 0 24px;
+      font-family: var(--serif);
+      font-size: clamp(43px, 5.2vw, 76px);
+      font-weight: 400;
+      line-height: 0.96;
+      letter-spacing: -0.045em;
+    }
+
+    .share-copy p {
+      max-width: 380px;
+      margin: 0;
+      color: #5e5951;
+      font-size: 11px;
+      line-height: 1.8;
+    }
+
+    .poster-wrap {
+      display: grid;
+      place-items: center;
+    }
+
+    .share-poster {
+      position: relative;
+      width: min(570px, 100%);
+      aspect-ratio: 1;
+      padding: 28px;
+      overflow: hidden;
+      color: var(--ink);
+      background: #f8f5ed;
+      box-shadow: 0 25px 70px rgba(42, 35, 26, 0.13);
+      transform: rotate(2.2deg);
+    }
+
+    .share-poster::before {
+      content: "";
+      position: absolute;
+      inset: 13px;
+      border: 1px solid rgba(23, 23, 22, 0.14);
+    }
+
+    .poster-head {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 7px;
+      letter-spacing: 0.17em;
+      text-transform: uppercase;
+    }
+
+    .poster-art {
+      position: absolute;
+      left: 28px;
+      top: 80px;
+      width: 45%;
+      aspect-ratio: 1;
+    }
+
+    .poster-bottle {
+      position: absolute;
+      right: 19%;
+      top: 78px;
+      width: 22%;
+      height: 49%;
+      filter: drop-shadow(0 25px 20px rgba(42, 32, 25, 0.18));
+    }
+
+    .poster-bottle .bottle-cap {
+      height: 7%;
+    }
+
+    .poster-bottle .bottle-neck {
+      height: 7%;
+    }
+
+    .poster-bottle .bottle {
+      height: 86%;
+    }
+
+    .poster-bottle .bottle-label {
+      top: 26%;
+      left: 13%;
+      right: 13%;
+      height: 50%;
+      padding: 5px;
+      gap: 4px;
+    }
+
+    .poster-bottle .label-text {
+      font-size: 4px;
+    }
+
+    .poster-bottle .label-text strong {
+      font-size: 6px;
+    }
+
+    .poster-copy {
+      position: absolute;
+      right: 28px;
+      bottom: 31px;
+      left: 28px;
+    }
+
+    .poster-copy h3 {
+      margin: 0 0 10px;
+      font-family: var(--serif);
+      font-size: clamp(24px, 3vw, 40px);
+      font-weight: 400;
+      line-height: 0.98;
+      letter-spacing: -0.035em;
+    }
+
+    .poster-copy .description {
+      max-width: 72%;
+      margin: 0 0 16px;
+      color: #625d56;
+      font-size: 8px;
+      line-height: 1.65;
+    }
+
+    .poster-message {
+      font-family: "Segoe Print", "Bradley Hand", cursive;
+      font-size: 12px;
+      transform: rotate(-1deg);
+      transform-origin: left;
+    }
+
+    .poster-qr {
+      position: absolute;
+      right: 31px;
+      bottom: 30px;
+      width: 54px;
+      height: 54px;
+      background:
+        linear-gradient(90deg, var(--ink) 30%, transparent 30% 40%, var(--ink) 40% 55%, transparent 55% 70%, var(--ink) 70%),
+        linear-gradient(var(--ink) 30%, transparent 30% 40%, var(--ink) 40% 55%, transparent 55% 70%, var(--ink) 70%);
+      background-size: 12px 12px;
+      opacity: 0.7;
+    }
+
+    .site-footer {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 20px;
+      padding: 35px clamp(28px, 7vw, 120px);
+      color: #aca397;
+      background: #191918;
+      font-size: 8px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .footer-brand {
+      font-family: var(--serif);
+      font-size: 20px;
+      letter-spacing: 0;
+      text-transform: none;
+      color: #eee5d4;
+    }
+
+    .site-footer nav {
+      display: flex;
+      gap: 24px;
+    }
+
+    .site-footer span:last-child {
+      justify-self: end;
+    }
+
+    .song-modal {
+      position: fixed;
+      z-index: 2000;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      opacity: 0;
+      visibility: hidden;
+      background: rgba(17, 17, 16, 0.7);
+      backdrop-filter: blur(18px);
+      transition: opacity 250ms var(--ease), visibility 250ms var(--ease);
+    }
+
+    .song-modal.is-open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .modal-card {
+      position: relative;
+      width: min(620px, 100%);
+      padding: clamp(32px, 5vw, 68px);
+      color: var(--ink);
+      background: var(--paper);
+      box-shadow: 0 35px 110px rgba(0, 0, 0, 0.28);
+      transform: translateY(22px) scale(0.98);
+      transition: transform 350ms var(--ease);
+    }
+
+    .song-modal.is-open .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-card .eyebrow {
+      margin-bottom: 20px;
+    }
+
+    .modal-card h2 {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: clamp(38px, 5vw, 61px);
+      font-weight: 400;
+      line-height: 0.91;
+      letter-spacing: -0.045em;
+    }
+
+    .modal-card p {
+      max-width: 430px;
+      margin: 20px 0 34px;
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1.7;
+    }
+
+    .input-row {
+      display: flex;
+      align-items: stretch;
+      border-bottom: 1px solid var(--ink);
+    }
+
+    .song-input {
+      flex: 1;
+      min-width: 0;
+      height: 54px;
+      padding: 0 13px 0 0;
+      color: var(--ink);
+      background: transparent;
+      border: 0;
+      outline: 0;
+      font-family: var(--serif);
+      font-size: 18px;
+    }
+
+    .song-input::placeholder {
+      color: #a19b90;
+    }
+
+    .modal-submit {
+      width: 47px;
+      height: 47px;
+      align-self: center;
+      border: 1px solid var(--ink);
+      border-radius: 50%;
+      color: var(--paper);
+      background: var(--ink);
+      cursor: pointer;
+      transition: transform 180ms var(--ease), background 180ms var(--ease);
+    }
+
+    .modal-submit:hover {
+      transform: translateX(3px);
+      background: var(--wine);
+    }
+
+    .modal-note {
+      margin-top: 13px;
+      color: #8b857a;
+      font-size: 8px;
+      letter-spacing: 0.08em;
+    }
+
+    .close-modal {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      width: 36px;
+      height: 36px;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      color: var(--ink);
+      background: transparent;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    @media (max-width: 980px) {
+      .site-header {
+        grid-template-columns: 1fr auto;
+      }
+
+      .main-nav,
+      .header-meta,
+      .vertical-rail {
+        display: none;
+      }
+
+      .gallery-scroll {
+        height: 430vh;
+      }
+
+      .gallery-heading {
+        top: 79px;
+        width: 300px;
+      }
+
+      .gallery-axis {
+        top: 163px;
+        width: 78vw;
+      }
+
+      .index-list {
+        top: 172px;
+        width: 83vw;
+      }
+
+      .work-slide {
+        top: 46%;
+        width: 94vw;
+        transform-origin: center;
+      }
+
+      .album-frame {
+        width: clamp(220px, 47vw, 350px);
+      }
+
+      .bottle-wrap {
+        width: clamp(105px, 22vw, 165px);
+        height: clamp(230px, 34vh, 330px);
+        margin-left: -24px;
+      }
+
+      .work-copy {
+        left: 25px;
+        bottom: 85px;
+        width: 57vw;
+      }
+
+      .work-meta-right {
+        right: 25px;
+        bottom: 94px;
+        width: 155px;
+      }
+
+      .manifesto-copy,
+      .scent-grid,
+      .share-layout {
+        grid-template-columns: 1fr;
+        gap: 55px;
+      }
+
+      .ingredient-wheel {
+        justify-self: center;
+      }
+
+      .method {
+        grid-template-columns: 1fr;
+      }
+
+      .method-step,
+      .method-step + .method-step {
+        min-height: 220px;
+        padding: 25px 0;
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .method-step h3 {
+        margin-top: 35px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .site-header {
+        height: 64px;
+        padding: 0 17px;
+      }
+
+      .brand span,
+      .begin-button {
+        display: none;
+      }
+
+      .fixed-create {
+        height: 44px;
+        padding: 0 15px;
+      }
+
+      .gallery-heading {
+        top: 68px;
+      }
+
+      .gallery-heading p {
+        display: none;
+      }
+
+      .gallery-axis,
+      .index-list {
+        top: 137px;
+      }
+
+      .index-button {
+        min-width: 40px;
+        font-size: 7px;
+      }
+
+      .index-button span {
+        display: none;
+      }
+
+      .work-slide {
+        top: 40%;
+        height: 51vh;
+      }
+
+      .album-frame {
+        width: min(64vw, 300px);
+      }
+
+      .bottle-wrap {
+        position: absolute;
+        right: 3vw;
+        bottom: 1vh;
+        width: 105px;
+        height: 232px;
+        margin: 0;
+      }
+
+      .work-copy {
+        left: 18px;
+        right: 18px;
+        bottom: 76px;
+        width: auto;
+      }
+
+      .work-copy h2 {
+        max-width: 75%;
+        font-size: 32px;
+      }
+
+      .work-note {
+        display: none;
+      }
+
+      .note-stack {
+        gap: 13px;
+      }
+
+      .note-group strong {
+        font-size: 10px;
+      }
+
+      .work-meta-right {
+        right: 18px;
+        bottom: 20px;
+        width: 120px;
+      }
+
+      .work-meta-right p,
+      .listen-link {
+        display: none;
+      }
+
+      .scroll-cue {
+        display: none;
+      }
+
+      .manifesto,
+      .scent-section,
+      .share-section {
+        padding-left: 22px;
+        padding-right: 22px;
+      }
+
+      .site-footer {
+        grid-template-columns: 1fr;
+        padding: 30px 22px;
+      }
+
+      .site-footer nav,
+      .site-footer span:last-child {
+        justify-self: start;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+  <link rel="stylesheet" href="gallery-white.css?v=4"><link rel="stylesheet" href="assets/shore-walk.css"><link rel="stylesheet" href="assets/gallery-record.css?v=8"><link rel="stylesheet" href="assets/letters.css?v=3"><link rel="stylesheet" href="assets/folio.css?v=42"><link rel="stylesheet" href="assets/bench.css?v=9"><style>
+.still-folio #share .share-disc{transition:none}
+.scent-water{position:absolute;inset:0;overflow:hidden;border-radius:50%;pointer-events:none;z-index:1}
+.scent-water b{position:absolute;opacity:0;border-radius:50%;box-sizing:border-box}
+.scent-drop{left:72%;top:47%;width:5%;height:6%;background:radial-gradient(circle at 33% 27%,white 5%,#e7f7ff77 26%,#42677766 56%,#fff 92%);box-shadow:0 2px 4px #152c4266}
+.scent-ring{width:154%;height:154%;left:-2.5%;top:-27%;border:1px solid #fff;box-shadow:0 2px 3px #16374d70,inset 0 2px 3px #ffffffaf}
+</style>
+<link rel="stylesheet" href="assets/perfumes.css?v=1">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="#gallery" aria-label="SCENT SAMPLE 首页">
+      <strong>SCENT SAMPLE</strong>
+      <span>气味采样</span>
+    </a>
+    <nav class="main-nav" aria-label="主导航">
+      <a href="#gallery">Gallery</a>
+
+      <a href="#method">Method</a><a href="#scents">Notes</a>
+      <a href="#share">Share</a>
+    </nav>
+    <div class="header-actions">
+      <span class="header-meta">2026</span>
+      <button class="begin-button js-open-studio" type="button">
+        <span>Create yours</span>
+        <i aria-hidden="true"></i>
+      </button>
+    </div>
+  </header>
+
+  
+
+  <main>
+    <section class="gallery-scroll" id="gallery" aria-label="音乐香水作品画廊">
+      <div class="gallery-stage">
+        <div class="gallery-heading">
+          <span class="eyebrow">Music &amp; Scent</span>
+          <h1>SCENT SAMPLE</h1>
+          <p>抽出一张唱片，看看这首歌是什么味道。</p>
+        </div>
+
+        <div class="gallery-axis" aria-hidden="true"></div>
+        <div class="index-list" role="tablist" aria-label="作品索引"></div>
+
+        <div class="work-viewport" aria-live="polite">
+          <article class="work-slide" data-work="0">
+            <div class="art-composition">
+<button type="button" class="album-frame shore" aria-label="Salt Linen 抽出或收回唱片" aria-expanded="false">
+<span class="vinyl-disc"></span><span class="sleeve"></span></button>
+<div class="bottle-wrap">
+<svg class="atelier" viewBox="892 68 444 768" role="img" aria-label="银色金属盖方形玻璃瓶，雾蓝色香水">
+<defs>
+<clipPath id="body-0"><path d="M1016 270H1212V279L1286 280Q1333 283 1333 333V783Q1332 830 1289 832L941 831Q895 829 895 778V327Q895 282 946 282L1016 279Z"/></clipPath>
+<filter id="glass-0" color-interpolation-filters="sRGB">
+<feColorMatrix values="0 0 0 0 .045  0 0 0 0 .055  0 0 0 0 .065  -.30 -.59 -.11 1 0"/>
+<feComponentTransfer><feFuncA type="gamma" amplitude="1.15" exponent="2.6" offset="0"/></feComponentTransfer></filter>
+<clipPath id="label-0"><path d="M958 408h312v201H958z"/></clipPath>
+<linearGradient id="water-0" x2="0" y2="1">
+<stop stop-color="#778c92" stop-opacity=".64"/><stop offset=".09" stop-color="#92adb5" stop-opacity=".52"/><stop offset=".84" stop-color="#778c92" stop-opacity=".78"/><stop offset="1" stop-color="#506c78" stop-opacity=".85"/></linearGradient>
+<linearGradient id="silver-0">
+<stop stop-color="#56595c"/><stop offset=".035" stop-color="#b8bbbf"/><stop offset=".095" stop-color="#777a7d"/><stop offset=".15" stop-color="#dbdddf"/><stop offset=".23" stop-color="#fff"/><stop offset=".31" stop-color="#e6e8ea"/><stop offset=".52" stop-color="#adb0b3"/><stop offset=".71" stop-color="#787c80"/><stop offset=".77" stop-color="#939699"/><stop offset=".92" stop-color="#e3e5e7"/><stop offset=".975" stop-color="#a4a6a8"/><stop offset="1" stop-color="#55595c"/></linearGradient>
+<clipPath id="cap-0"><path d="M1006 85Q1006 71 1117 70Q1225 70 1225 85L1224 269Q1115 277 1006 270Z"/></clipPath>
+</defs>
+<g clip-path="url(#body-0)">
+<image href="assets/scent.png" width="1672" height="941" filter="url(#glass-0)"/>
+<path d="M922 366Q1113 374 1305 366L1301 682Q1299 754 1240 758L989 758Q929 755 925 682Z" fill="url(#water-0)" style="mix-blend-mode:multiply"/>
+<ellipse cx="1113.5" cy="366" rx="191.5" ry="5" fill="#778c92" fill-opacity=".48" stroke="#f2fbff" stroke-width="2"/>
+<image href="assets/scent.png" width="1672" height="941" clip-path="url(#label-0)" style="filter:grayscale(1) brightness(1.13)"/>
+</g>
+<g clip-path="url(#cap-0)">
+<rect x="1006" y="69" width="220" height="208" fill="url(#silver-0)"/>
+<image href="assets/scent.png" width="1672" height="941" style="filter:grayscale(1);mix-blend-mode:screen" opacity=".72"/>
+<path d="M1006 85Q1006 71 1117 70Q1225 70 1225 85" stroke="#777b80" stroke-width="4" fill="none"/>
+<path d="M1006 268Q1115 261 1225 268" stroke="#505457" stroke-width="5" fill="none"/>
+</g></svg></div></div></article>
+
+          <article class="work-slide" data-work="1">
+            <div class="art-composition">
+<button type="button" class="album-frame shore" aria-label="Pine &amp; Peel 抽出或收回唱片" aria-expanded="false">
+<span class="vinyl-disc"></span><span class="sleeve"></span></button>
+<div class="bottle-wrap">
+<svg class="atelier" viewBox="892 68 444 768" role="img" aria-label="银色金属盖方形玻璃瓶，雾蓝色香水">
+<defs>
+<clipPath id="body-1"><path d="M1016 270H1212V279L1286 280Q1333 283 1333 333V783Q1332 830 1289 832L941 831Q895 829 895 778V327Q895 282 946 282L1016 279Z"/></clipPath>
+<filter id="glass-1" color-interpolation-filters="sRGB">
+<feColorMatrix values="0 0 0 0 .045  0 0 0 0 .055  0 0 0 0 .065  -.30 -.59 -.11 1 0"/>
+<feComponentTransfer><feFuncA type="gamma" amplitude="1.15" exponent="2.6" offset="0"/></feComponentTransfer></filter>
+<clipPath id="label-1"><path d="M958 408h312v201H958z"/></clipPath>
+<linearGradient id="water-1" x2="0" y2="1">
+<stop stop-color="#778c92" stop-opacity=".64"/><stop offset=".09" stop-color="#92adb5" stop-opacity=".52"/><stop offset=".84" stop-color="#778c92" stop-opacity=".78"/><stop offset="1" stop-color="#506c78" stop-opacity=".85"/></linearGradient>
+<linearGradient id="silver-1">
+<stop stop-color="#56595c"/><stop offset=".035" stop-color="#b8bbbf"/><stop offset=".095" stop-color="#777a7d"/><stop offset=".15" stop-color="#dbdddf"/><stop offset=".23" stop-color="#fff"/><stop offset=".31" stop-color="#e6e8ea"/><stop offset=".52" stop-color="#adb0b3"/><stop offset=".71" stop-color="#787c80"/><stop offset=".77" stop-color="#939699"/><stop offset=".92" stop-color="#e3e5e7"/><stop offset=".975" stop-color="#a4a6a8"/><stop offset="1" stop-color="#55595c"/></linearGradient>
+<clipPath id="cap-1"><path d="M1006 85Q1006 71 1117 70Q1225 70 1225 85L1224 269Q1115 277 1006 270Z"/></clipPath>
+</defs>
+<g clip-path="url(#body-1)">
+<image href="assets/scent.png" width="1672" height="941" filter="url(#glass-1)"/>
+<path d="M922 366Q1113 374 1305 366L1301 682Q1299 754 1240 758L989 758Q929 755 925 682Z" fill="url(#water-1)" style="mix-blend-mode:multiply"/>
+<ellipse cx="1113.5" cy="366" rx="191.5" ry="5" fill="#778c92" fill-opacity=".48" stroke="#f2fbff" stroke-width="2"/>
+<image href="assets/scent.png" width="1672" height="941" clip-path="url(#label-1)" style="filter:grayscale(1) brightness(1.13)"/>
+</g>
+<g clip-path="url(#cap-1)">
+<rect x="1006" y="69" width="220" height="208" fill="url(#silver-1)"/>
+<image href="assets/scent.png" width="1672" height="941" style="filter:grayscale(1);mix-blend-mode:screen" opacity=".72"/>
+<path d="M1006 85Q1006 71 1117 70Q1225 70 1225 85" stroke="#777b80" stroke-width="4" fill="none"/>
+<path d="M1006 268Q1115 261 1225 268" stroke="#505457" stroke-width="5" fill="none"/>
+</g></svg></div></div></article>
+
+          <article class="work-slide" data-work="2">
+            <div class="art-composition">
+<button type="button" class="album-frame shore" aria-label="Two Cherries 抽出或收回唱片" aria-expanded="false">
+<span class="vinyl-disc"></span><span class="sleeve"></span></button>
+<div class="bottle-wrap">
+<svg class="atelier" viewBox="892 68 444 768" role="img" aria-label="银色金属盖方形玻璃瓶，雾蓝色香水">
+<defs>
+<clipPath id="body-2"><path d="M1016 270H1212V279L1286 280Q1333 283 1333 333V783Q1332 830 1289 832L941 831Q895 829 895 778V327Q895 282 946 282L1016 279Z"/></clipPath>
+<filter id="glass-2" color-interpolation-filters="sRGB">
+<feColorMatrix values="0 0 0 0 .045  0 0 0 0 .055  0 0 0 0 .065  -.30 -.59 -.11 1 0"/>
+<feComponentTransfer><feFuncA type="gamma" amplitude="1.15" exponent="2.6" offset="0"/></feComponentTransfer></filter>
+<clipPath id="label-2"><path d="M958 408h312v201H958z"/></clipPath>
+<linearGradient id="water-2" x2="0" y2="1">
+<stop stop-color="#778c92" stop-opacity=".64"/><stop offset=".09" stop-color="#92adb5" stop-opacity=".52"/><stop offset=".84" stop-color="#778c92" stop-opacity=".78"/><stop offset="1" stop-color="#506c78" stop-opacity=".85"/></linearGradient>
+<linearGradient id="silver-2">
+<stop stop-color="#56595c"/><stop offset=".035" stop-color="#b8bbbf"/><stop offset=".095" stop-color="#777a7d"/><stop offset=".15" stop-color="#dbdddf"/><stop offset=".23" stop-color="#fff"/><stop offset=".31" stop-color="#e6e8ea"/><stop offset=".52" stop-color="#adb0b3"/><stop offset=".71" stop-color="#787c80"/><stop offset=".77" stop-color="#939699"/><stop offset=".92" stop-color="#e3e5e7"/><stop offset=".975" stop-color="#a4a6a8"/><stop offset="1" stop-color="#55595c"/></linearGradient>
+<clipPath id="cap-2"><path d="M1006 85Q1006 71 1117 70Q1225 70 1225 85L1224 269Q1115 277 1006 270Z"/></clipPath>
+</defs>
+<g clip-path="url(#body-2)">
+<image href="assets/scent.png" width="1672" height="941" filter="url(#glass-2)"/>
+<path d="M922 366Q1113 374 1305 366L1301 682Q1299 754 1240 758L989 758Q929 755 925 682Z" fill="url(#water-2)" style="mix-blend-mode:multiply"/>
+<ellipse cx="1113.5" cy="366" rx="191.5" ry="5" fill="#778c92" fill-opacity=".48" stroke="#f2fbff" stroke-width="2"/>
+<image href="assets/scent.png" width="1672" height="941" clip-path="url(#label-2)" style="filter:grayscale(1) brightness(1.13)"/>
+</g>
+<g clip-path="url(#cap-2)">
+<rect x="1006" y="69" width="220" height="208" fill="url(#silver-2)"/>
+<image href="assets/scent.png" width="1672" height="941" style="filter:grayscale(1);mix-blend-mode:screen" opacity=".72"/>
+<path d="M1006 85Q1006 71 1117 70Q1225 70 1225 85" stroke="#777b80" stroke-width="4" fill="none"/>
+<path d="M1006 268Q1115 261 1225 268" stroke="#505457" stroke-width="5" fill="none"/>
+</g></svg></div></div></article>
+
+          <article class="work-slide" data-work="3">
+            <div class="art-composition">
+<button type="button" class="album-frame shore" aria-label="Fig Leaf 抽出或收回唱片" aria-expanded="false">
+<span class="vinyl-disc"></span><span class="sleeve"></span></button>
+<div class="bottle-wrap">
+<svg class="atelier" viewBox="892 68 444 768" role="img" aria-label="银色金属盖方形玻璃瓶，雾蓝色香水">
+<defs>
+<clipPath id="body-3"><path d="M1016 270H1212V279L1286 280Q1333 283 1333 333V783Q1332 830 1289 832L941 831Q895 829 895 778V327Q895 282 946 282L1016 279Z"/></clipPath>
+<filter id="glass-3" color-interpolation-filters="sRGB">
+<feColorMatrix values="0 0 0 0 .045  0 0 0 0 .055  0 0 0 0 .065  -.30 -.59 -.11 1 0"/>
+<feComponentTransfer><feFuncA type="gamma" amplitude="1.15" exponent="2.6" offset="0"/></feComponentTransfer></filter>
+<clipPath id="label-3"><path d="M958 408h312v201H958z"/></clipPath>
+<linearGradient id="water-3" x2="0" y2="1">
+<stop stop-color="#778c92" stop-opacity=".64"/><stop offset=".09" stop-color="#92adb5" stop-opacity=".52"/><stop offset=".84" stop-color="#778c92" stop-opacity=".78"/><stop offset="1" stop-color="#506c78" stop-opacity=".85"/></linearGradient>
+<linearGradient id="silver-3">
+<stop stop-color="#56595c"/><stop offset=".035" stop-color="#b8bbbf"/><stop offset=".095" stop-color="#777a7d"/><stop offset=".15" stop-color="#dbdddf"/><stop offset=".23" stop-color="#fff"/><stop offset=".31" stop-color="#e6e8ea"/><stop offset=".52" stop-color="#adb0b3"/><stop offset=".71" stop-color="#787c80"/><stop offset=".77" stop-color="#939699"/><stop offset=".92" stop-color="#e3e5e7"/><stop offset=".975" stop-color="#a4a6a8"/><stop offset="1" stop-color="#55595c"/></linearGradient>
+<clipPath id="cap-3"><path d="M1006 85Q1006 71 1117 70Q1225 70 1225 85L1224 269Q1115 277 1006 270Z"/></clipPath>
+</defs>
+<g clip-path="url(#body-3)">
+<image href="assets/scent.png" width="1672" height="941" filter="url(#glass-3)"/>
+<path d="M922 366Q1113 374 1305 366L1301 682Q1299 754 1240 758L989 758Q929 755 925 682Z" fill="url(#water-3)" style="mix-blend-mode:multiply"/>
+<ellipse cx="1113.5" cy="366" rx="191.5" ry="5" fill="#778c92" fill-opacity=".48" stroke="#f2fbff" stroke-width="2"/>
+<image href="assets/scent.png" width="1672" height="941" clip-path="url(#label-3)" style="filter:grayscale(1) brightness(1.13)"/>
+</g>
+<g clip-path="url(#cap-3)">
+<rect x="1006" y="69" width="220" height="208" fill="url(#silver-3)"/>
+<image href="assets/scent.png" width="1672" height="941" style="filter:grayscale(1);mix-blend-mode:screen" opacity=".72"/>
+<path d="M1006 85Q1006 71 1117 70Q1225 70 1225 85" stroke="#777b80" stroke-width="4" fill="none"/>
+<path d="M1006 268Q1115 261 1225 268" stroke="#505457" stroke-width="5" fill="none"/>
+</g></svg></div></div></article>
+        </div>
+
+        <div class="work-copy">
+          <div class="work-kicker">衬衫上的海盐</div>
+          <h2>Salt<br>Linen</h2>
+          <p class="work-note">回家拆行李，衬衫上还有一股淡淡的咸味。我又闻了闻，连码头上晒热的木头味儿也在。先不洗了。</p>
+          <div class="note-stack">
+            <div class="note-group"><span>前调</span><strong>柠檬皮 · 海盐</strong></div>
+            <div class="note-group"><span>中调</span><strong>海茴香 · 橙花</strong></div>
+            <div class="note-group"><span>后调</span><strong>柏木 · 白麝香</strong></div>
+          </div>
+        </div>
+
+        <aside class="work-meta-right" aria-label="作品信息">
+          <div class="scent-swatches">
+            <i style="--swatch:#cbdde4"></i>
+            <i style="--swatch:#788c93"></i>
+            <i style="--swatch:#375467"></i>
+            <i style="--swatch:#d6ded8"></i>
+          </div>
+          <p>Scent colour · Sea salt<br>Neroli<br>Cypress</p>
+          <button type="button" class="listen-link" aria-haspopup="dialog" aria-controls="platforms">打开音乐平台</button>
+        </aside>
+
+      </div>
+    </section>
+
+    <section class="folio" id="method">
+      <div class="spread">
+        <h2>From Sound <br>to Scent</h2>
+        <p>那天在海边，我们分着吃了一只橘子。后来再听到那首歌，我总觉得，连海风里都有橘子皮的香气。<br><br>我想，发这首歌给你的时候，要是能把那点橘子香也捎上，就好了。</p>
+      </div>
+      <div class="sequence">
+        <article><h3>选一首歌</h3><p>打开「Create yours」，输入歌名和歌手，或粘贴带歌名的分享文字。</p></article>
+        <article><h3>选几种气味</h3><p>根据歌曲推荐一组香调。你可以照着自己的记忆调一调，添一点海盐，或是换成甜橙。</p></article>
+        <article><h3>分享这首歌</h3><p>在卡片上写几句只有你们才懂的话，发给对方。扫一下卡片上的二维码，就能听到这首歌。生成海报后，还可以看看味道相近的香水，挑一瓶送给对方。</p></article>
+      </div>
+    </section>
+    <section class="folio" id="scents" aria-label="香材工作台">
+      <div class="bench-head">
+        <h2>Scent notes</h2>
+        <input id="find-note" type="search" placeholder="搜索香材" aria-label="搜索香材">
+        <button id="prev-note" aria-label="上一支香材">←</button>
+        <button id="next-note" aria-label="下一支香材">→</button>
+      </div>
+      <div id="families" role="group" aria-label="香材种类"></div>
+      <div id="rack" tabindex="0" aria-label="香材试管架"></div>
+      <input id="note-position" type="range" aria-label="浏览香材" min="0" max="59" value="0">
+      <div id="formula" aria-label="已选香材">
+        <div id="slots" aria-live="polite"></div>
+        <button id="use-blend" >进入调香台</button>
+      </div>
+    </section>
+    <section class="folio" id="share">
+      <div class="spread">
+        <div><h2>Share a song <br>in scent</h2><p>把喜欢的歌调成一瓶香水，<br>赋予我们的记忆一个有关气味的载体。</p></div>
+        <article class="letter">
+          <header><span>Scent Sample</span></header>
+          <button class="pressing" type="button" aria-label="暂停唱片旋转"><span class="share-disc"><i></i><span aria-hidden="true" class="scent-water"><b class="scent-drop"></b><b class="scent-ring"></b><b class="scent-ring"></b><b class="scent-ring"></b></span></span><span class="share-sleeve"></span></button>
+          <div class="card-caption"><h3>Salt Linen</h3></div>
+          <p>最近总听这首歌。吉他一响，我就想起海边晒得发烫的木凳。我想把那天海风淡淡的咸味一块儿寄给你。</p>
+        </article>
+      </div>
+    </section>
+  </main>
+  
+
+  <dialog id="platforms" aria-label="选择音乐平台">
+    <form method="dialog"><button aria-label="关闭">×</button></form>
+    <a href="https://music.163.com/" target="_blank" rel="noopener noreferrer">网易云音乐</a>
+    <a href="https://y.qq.com/" target="_blank" rel="noopener noreferrer">QQ 音乐</a>
+    <a href="https://music.apple.com/" target="_blank" rel="noopener noreferrer">Apple Music</a>
+    <a href="https://open.spotify.com/" target="_blank" rel="noopener noreferrer">Spotify</a>
+  </dialog>
+  <div class="song-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <button class="close-modal" type="button" aria-label="关闭">×</button>
+      
+      <h2 id="modal-title">Your song</h2>
+      <form id="studio">
+        <div id="importSong">
+          <label>歌名与歌手 · 或完整分享文字<input id="sourceLink" maxlength="1800" placeholder="例如 Riding With the King Eric Clapton"></label>
+          <button type="button" id="analyze" class="primary">分析歌曲</button>
+          <button type="button" id="manual">自己调香</button>
+        </div>
+        <div id="compose" hidden>
+          <div id="analysis"></div>
+          <section id="consult" hidden>
+            <div id="conversation" aria-live="polite"></div>
+            <div class="talk-row"><textarea id="feeling" rows="2" maxlength="300" aria-label="调整香调" placeholder="想怎么调？比如「少一点甜，多一点木质香」"></textarea><button type="button" id="talk">发送</button></div>
+            <div id="talk-state" role="status"></div>
+          </section>
+          <div id="cover-tools"><img id="art-preview" alt="卡片封面" hidden>
+            <input type="file" hidden id="choose-art" accept="image/jpeg,image/png,image/webp">
+            <button type="button" id="import-art">更换唱片封面</button>
+            <button type="button" id="reset-art" hidden>恢复原封面</button>
+          </div>
+          <label id="photoField" hidden>摄影背景<select id="photoChoice"><option value="auto">听凭灵感</option><option value="original">沿用拼贴背景</option></select></label>
+          <div id="stickerField" hidden><label>贴纸主题<select id="stickerSet"><option value="auto">听凭灵感</option></select></label>
+          <div id="stickerSlots"></div><details id="albumLibrary" hidden><summary>更换贴纸</summary><div id="albumChoices"></div><button type="button" id="clearChoices">恢复主题搭配</button></details></div>
+          <label id="themeField"   hidden>拼贴主题<select id="posterTheme"><option value="auto">听凭灵感</option><option value="0">咖啡馆的午后</option><option value="1">沿着海边走走</option><option value="2">刚浇过水的花房</option></select></label>
+          <div id="snapshots"  hidden aria-label="海报左下角照片"></div>
+          <label>香水名<input id="perfume-name" maxlength="24" placeholder="给这瓶香水取个名字"><small id="englishPreview" aria-live="polite" style="display:block;font:20px Cormorant,serif;letter-spacing:.02em;text-transform:none"></small></label>
+          <label>歌名<input class="song-input" maxlength="36"></label>
+          <label>歌曲链接<input id="track" type="url" maxlength="500" placeholder="https://…"></label>
+          <div class="accords" role="group" aria-label="香调搭配"><input type="hidden" id="topNote"><input type="hidden" id="heartNote"><input type="hidden" id="baseNote"></div>
+          <label>寄语<textarea id="message" rows="2" maxlength="54"></textarea></label>
+          <div id="liveDesign" hidden><canvas id="draftPoster" width="540" height="675" aria-label="海报实时预览"></canvas><small id="photoCredit"></small><button type="button" id="remix">换一版拼贴</button></div>
+          <button type="button" class="primary" id="mixOpen" >进入调香台</button><button class="primary" id="previewCard" hidden>生成海报</button> <button type="button" id="again">换一首歌</button>
+        </div>
+        <div id="result" hidden>
+          <div class="proof"><canvas width="1080" height="1350" aria-label="音乐香水卡片"></canvas><div class="proof-disc" aria-hidden="true"><i></i></div></div>
+          <div class="actions"><button type="button" id="edit">继续修改</button><button type="button" id="send">分享</button><button class="primary" type="button" id="save">导出图片</button></div>
+          <details id="similarPerfumes"><summary>看看相似香水</summary><div></div></details>
+        </div>
+        <div role="status"></div>
+      </form>
+    </div>
+  </div>
+  <script>
+    const works = [
+      {
+        index: "01",
+        title: "Salt<br>Linen",
+        chapter: "衬衫上的海盐",
+        note: "回家拆行李，衬衫上还有一股淡淡的咸味。我又闻了闻，连码头上晒热的木头味儿也在。先不洗了。",
+        top: "柠檬皮 · 海盐",
+        heart: "海茴香 · 橙花",
+        base: "柏木 · 白麝香",
+        swatches: ["#cbdde4", "#788c93", "#375467", "#d6ded8"],
+        scent: "Sea salt / Neroli / Cypress",
+        liquid: "rgba(143, 84, 67, 0.44)",
+        glass: "rgba(231, 224, 211, 0.52)",
+        glassLine: "#7b8f82",
+        cap: "#1a1a19",
+        labelBg: "#f5efe3"
+      },
+      {
+        index: "02",
+        title: "Pine<br>&amp; Peel",
+        chapter: "松针与橘皮",
+        note: "出了松林，我一边走一边剥橘子，随手把皮揣进兜里。晚上掏钥匙，摸出个松果来。两样搁在一起，倒很好闻。",
+        top: "甜橙 · 佛手柑",
+        heart: "松针 · 冷杉脂",
+        base: "琥珀 · 雪松",
+        swatches: ["#f6db9e", "#bc690d", "#69401d", "#25231c"],
+        scent: "Sweet orange / Fir balsam / Amber",
+        liquid: "rgba(128, 158, 164, 0.39)",
+        glass: "rgba(214, 228, 230, 0.5)",
+        glassLine: "#738d95",
+        cap: "#758d92",
+        labelBg: "#e4e9e6"
+      },
+      {
+        index: "03",
+        title: "Two<br>Cherries",
+        chapter: "两颗樱桃",
+        note: "烟花放完了，河边还有一股烟味。纸袋里剩了两颗樱桃，你一颗，我一颗。你说甜。我那颗酸得很。",
+        top: "酸樱桃 · 粉红胡椒",
+        heart: "红玫瑰 · 烟茶",
+        base: "安息香 · 零陵香豆",
+        swatches: ["#f5b994", "#da483f", "#ac1915", "#611712"],
+        scent: "Sour cherry / Smoked tea / Benzoin",
+        liquid: "rgba(163, 89, 43, 0.52)",
+        glass: "rgba(219, 185, 133, 0.42)",
+        glassLine: "#b17a49",
+        cap: "#8a4a2b",
+        labelBg: "#ead8b9"
+      },
+      {
+        index: "04",
+        title: "Fig<br>Leaf",
+        chapter: "窗边的无花果",
+        note: "窗外有棵无花果树。租房那天，房东特地说，果子归他。好在他没提叶子。我每天开窗，伸手揉一片，满手清香。",
+        top: "青叶 · 苦橙叶",
+        heart: "无花果叶 · 白茶",
+        base: "苔藓 · 岩兰草",
+        swatches: ["#e4e5aa", "#639e4f", "#38874c", "#144734"],
+        scent: "Petitgrain / Fig leaf / Moss",
+        liquid: "rgba(111, 137, 92, 0.4)",
+        glass: "rgba(210, 222, 207, 0.46)",
+        glassLine: "#5f7867",
+        cap: "#29483e",
+        labelBg: "#e5dccd"
+      }
+    ];
+
+    const gallery = document.querySelector(".gallery-scroll");
+    const stage = document.querySelector(".gallery-stage");
+    const slides = [...document.querySelectorAll(".work-slide")];
+    const indexList = document.querySelector(".index-list");
+    const copy = document.querySelector(".work-copy");
+    const kicker = document.querySelector(".work-kicker");
+    const title = copy.querySelector("h2");
+    const note = copy.querySelector(".work-note");
+    const noteGroups = [...copy.querySelectorAll(".note-group strong")];
+    const swatches = document.querySelector(".scent-swatches");
+    const scentDescription = document.querySelector(".work-meta-right p");
+    const listenLink = document.querySelector(".listen-link");
+    const platforms = document.getElementById("platforms");
+    listenLink.onclick = () => platforms.showModal();
+    platforms.onclick = event => {
+      if (event.target.closest("a")) platforms.close();
+      const rect = platforms.getBoundingClientRect();
+      if (event.target === platforms && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom)) platforms.close();
+    };
+    const progress = document.querySelector(".gallery-axis");
+    let activeIndex = -1;
+    let copyTimer;
+
+    const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+    const indexButtons = works.map((work, i) => {
+      const button = document.createElement("button");
+      button.className = "index-button";
+      button.type = "button";
+      button.setAttribute("role", "tab");
+      button.innerHTML = `${i === 0 ? "Salt Linen" : i === 1 ? "Pine &amp; Peel" : i === 2 ? "Two Cherries" : "Fig Leaf"}`;
+      button.addEventListener("click", () => scrollToWork(i));
+      indexList.appendChild(button);
+      return button;
+    });
+
+    function scrollToWork(i) {
+      const maxScroll = gallery.offsetHeight - window.innerHeight;
+      const y = gallery.offsetTop + (i / (works.length - 1)) * maxScroll;
+      window.scrollTo({ top: y, behavior: "smooth" });
+    }
+
+    function renderDetails(index) {
+      if (index === activeIndex) return;
+      const work = works[index];
+      copy.classList.add("is-changing");
+      clearTimeout(copyTimer);
+      copyTimer = setTimeout(() => {
+        kicker.textContent = work.chapter;
+        title.innerHTML = work.title.replace("<br>", " <br>");
+        note.textContent = work.note;
+        noteGroups[0].textContent = work.top;
+        noteGroups[1].textContent = work.heart;
+        noteGroups[2].textContent = work.base;
+        scentDescription.innerHTML = `Scent colour · ${work.scent.replaceAll(" / ", "<br>")}`;
+        swatches.innerHTML = work.swatches.map(color => `<i style="--swatch:${color}"></i>`).join("");
+
+        copy.classList.remove("is-changing");
+      }, 150);
+
+      activeIndex = index;
+      indexButtons.forEach((button, i) => {
+        button.classList.toggle("is-active", i === index);
+        button.setAttribute("aria-selected", String(i === index));
+      });
+      slides.forEach((slide, i) => { slide.inert = i !== index; slide.classList.toggle("is-active", i === index); });
+    }
+
+    function applyWorkPalette(index) {
+      const work = works[index];
+      const slide = slides[index];
+      slide.style.setProperty("--liquid", work.liquid);
+      slide.style.setProperty("--glass", work.glass);
+      slide.style.setProperty("--glass-line", work.glassLine);
+      slide.style.setProperty("--cap", work.cap);
+      slide.style.setProperty("--label-bg", work.labelBg);
+    }
+
+    works.forEach((_, i) => applyWorkPalette(i));
+
+    function updateGallery() {
+      const rect = gallery.getBoundingClientRect();
+      const maxScroll = gallery.offsetHeight - window.innerHeight;
+      const raw = clamp(-rect.top / maxScroll, 0, 1);
+      const position = raw * (works.length - 1);
+
+      slides.forEach((slide, i) => {
+        const delta = i - position;
+        const abs = Math.min(Math.abs(delta), 1.8);
+        const x = delta * 72;
+        const rotate = delta * -8;
+        const scale = 1 - abs * 0.145;
+        const opacity = 1 - Math.min(abs * 0.66, 0.72);
+        slide.style.transform = `translate3d(calc(-50% + ${x}vw), -50%, 0) rotate(${rotate}deg) scale(${scale})`;
+        slide.style.opacity = opacity;
+        slide.style.zIndex = String(30 - Math.round(abs * 10));
+      });
+
+      const nearest = Math.round(position);
+      renderDetails(clamp(nearest, 0, works.length - 1));
+      progress.style.setProperty("--gallery-progress", `${raw * 100}%`);
+    }
+
+    function requestUpdate() {
+      window.requestAnimationFrame(updateGallery);
+    }
+
+    window.addEventListener("scroll", requestUpdate, { passive: true });
+    window.addEventListener("resize", requestUpdate);
+    updateGallery();
+
+    const reviewWork = Number(new URLSearchParams(window.location.search).get("work"));
+    if (Number.isInteger(reviewWork) && reviewWork >= 0 && reviewWork < works.length) {
+      const maxScroll = gallery.offsetHeight - window.innerHeight;
+      window.scrollTo(0, gallery.offsetTop + (reviewWork / (works.length - 1)) * maxScroll);
+      updateGallery();
+    }
+
+    const modal = document.querySelector(".song-modal");
+    const openButtons = document.querySelectorAll(".js-open-studio");
+    const closeButton = document.querySelector(".close-modal");
+    const songInput = document.querySelector(".song-input");
+    let opener;
+    window.resumeSong=()=>openModal({currentTarget:document.getElementById("use-blend")},true);
+    function openModal(event,resume=false) {
+      opener = event.currentTarget;
+      modal.classList.add("is-open");
+      document.body.style.overflow = "hidden";
+      for (const el of document.body.children) if (el !== modal && el.matches('header,main,footer,button')) el.inert = true;
+      if(!resume)studioOpen(false);
+    }
+    function closeModal() {
+      modal.classList.remove("is-open");
+      document.body.style.overflow = "";
+      for (const el of document.body.children) if (el.matches('header,main,footer,button')) el.inert = false;
+      opener?.focus({preventScroll:true});
+    }
+    openButtons.forEach(button => button.addEventListener("click", openModal));
+    closeButton.addEventListener("click", closeModal);
+    modal.addEventListener("click", event => { if (event.target === modal) closeModal(); });
+    document.addEventListener("keydown", event => {
+      if (document.querySelector("dialog[open]")) return;
+      if (modal.classList.contains("is-open")) {
+        if (event.key === "Escape") closeModal();
+        return;
+      }
+      if (window.scrollY >= gallery.offsetTop + gallery.offsetHeight - innerHeight && event.key === "ArrowDown") return;
+      if (window.scrollY > gallery.offsetTop + gallery.offsetHeight - innerHeight + 1) return;
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        scrollToWork(clamp(activeIndex + (event.key === "ArrowDown" ? 1 : -1), 0, works.length - 1));
+      }
+    });
+  </script>
+  <script src="assets/qrcode.js"></script>
+  <script src="assets/library.js"></script><script src="assets/bench.js?v=11"></script><script src="assets/pressing.js"></script><script src="assets/cafe.js"></script><script src="assets/collage.js"></script><script src="assets/photography.js"></script><script src="assets/ephemera.js"></script><script src="assets/memories.js"></script><script src="assets/album-art.js"></script><script src="assets/listen.js"></script><script src="assets/studio.js?v=80"></script><script src="assets/turn.min.js?v=10"></script><script src="assets/melt.js?v=13"></script><link rel="stylesheet" href="assets/mix.css?v=12"><script src="assets/mix.js?v=20"></script><script src="assets/idle.js?v=11"></script><script>
+(() => {
+  const sleeve = document.querySelector('.pressing');
+  const vinyl = sleeve.querySelector('.share-disc i');
+  let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const spin = vinyl.animate([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],{duration:15500,iterations:Infinity});
+  let visible=false;
+  function sync(){
+    if(visible && playing && !document.hidden) spin.play();
+    else spin.pause();
+    sleeve.setAttribute('aria-label',playing?'暂停唱片旋转':'继续唱片旋转');
+  }
+  new IntersectionObserver(([entry])=>{
+    visible=entry.isIntersecting;
+    if(visible)sleeve.classList.add('revealed');
+    sync();
+  },{threshold:.3}).observe(sleeve);
+  sleeve.onclick=()=>{playing=!playing;sync()};
+  document.addEventListener('visibilitychange',sync);
+  sync();
+})();
+</script>
+<dialog id="motion-options" aria-label="滚动效果">
+  <form method="dialog">
+    <button value="scent">香气与涟漪</button>
+    <button value="rise">轻盈上浮</button>
+    <button value="fade">柔和淡入</button>
+    <button value="side">左右展开</button>
+    <button value="none">关闭动效</button>
+  </form>
+</dialog>
+<script>
+(() => {
+  const menu=document.getElementById('motion-options');
+  const targets=[...document.querySelectorAll('#method .spread > *, .sequence article, #scents .bench-head, #families, #rack, #formula, #share .spread > *')];
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const disc=document.querySelector('#share .share-disc');
+  const pressing=disc.parentElement;
+  let mode='scent';
+  try{mode=localStorage.getItem('scent-motion')||mode}catch{}
+  const effects=new Map();
+  function play(node,frames,duration,delay=0){
+    effects.get(node)?.cancel();
+    const fx=node.animate(frames,{duration,delay,fill:'backwards',easing:'cubic-bezier(.2,.68,.26,1)'});
+    effects.set(node,fx);
+    fx.onfinish=()=>{if(effects.get(node)===fx)effects.delete(node)};
+  }
+  function reveal(node){
+    if(mode==='none'||reduced.matches)return;
+    if(node===pressing){
+      if(mode!=='scent')return;
+      const drop=disc.querySelector('.scent-drop');
+      play(drop,[{opacity:0,translate:'0 -70px',scale:'.65 1.4'},{opacity:1,offset:.45},{opacity:1,translate:'0 0',scale:'1',offset:.89},{opacity:0,translate:'0 1px',scale:'1.7 .4'}],570,650);
+      disc.querySelectorAll('.scent-ring').forEach((ring,i)=>play(ring,[
+        {opacity:0,scale:'.025'},{opacity:.95,offset:.09},{opacity:.55,offset:.52},{opacity:0,scale:'1'}
+      ],1450,1150+i*145));
+      return;
+    }
+    if(mode==='scent'){
+      const card=node.matches('.letter');
+      const soft=node.closest('#method')&&!node.matches('article');
+      const delay=node.matches('.sequence article')?[...node.parentElement.children].indexOf(node)*85:0;
+      const from={opacity:0,translate:card?'0 22px':'0 12px'};
+      if(soft)from.filter='blur(4px)';
+      if(card)from.rotate='1.4deg';
+      play(node,[from,{opacity:1,translate:'0 0',...(soft?{filter:'blur(0)'}:{}),...(card?{rotate:'0deg'}:{})}],card?1050:780,delay);
+      return;
+    }
+    const start=mode==='side'?(targets.indexOf(node)%2?'18px 0':'-18px 0'):mode==='rise'?'0 24px':'0 0';
+    play(node,[{opacity:0,translate:start},{opacity:1,translate:'0 0'}],820);
+  }
+  function resetMotion(){
+    effects.forEach(fx=>fx.cancel());
+    effects.clear();
+    document.documentElement.classList.toggle('still-folio',mode==='none'||reduced.matches);
+  }
+  resetMotion();
+  reduced.addEventListener('change',resetMotion);
+  const observer=new IntersectionObserver(entries=>entries.forEach(e=>{
+    if(e.isIntersecting)reveal(e.target);
+  }),{rootMargin:'0px 0px -5% 0px',threshold:0});
+  targets.forEach(node=>observer.observe(node));
+  new IntersectionObserver(([e])=>{if(e.intersectionRatio>=.4)reveal(pressing)},{threshold:.4}).observe(pressing);
+  document.addEventListener('keydown',e=>{
+    if(e.key.toLowerCase()!=='m'||e.repeat||e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open],.song-modal.is-open')||e.target.matches('input,textarea,select'))return;
+    menu.returnValue='';
+    menu.showModal();
+  });
+  menu.onclose=()=>{
+    if(!menu.returnValue)return;
+    mode=menu.returnValue;
+    try{localStorage.setItem('scent-motion',mode)}catch{}
+    resetMotion();
+    [...targets,pressing].forEach(node=>{
+      const rect=node.getBoundingClientRect();
+      if(rect.top<innerHeight&&rect.bottom>0)reveal(node);
+    });
+  };
+})();
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
