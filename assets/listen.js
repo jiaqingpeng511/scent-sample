@@ -118,15 +118,22 @@ async function search(input,signal){
  return {song,link,choices:auto?[]:candidates.slice(0,8)};
 }
 let history=[],generation=0;
+const readings=new Map();
 async function compose(scene,signal){
  try{
- const timeout=AbortSignal.timeout(scene?26000:18000);
+ const notes=plan().recipe.map(x=>x.name);
+ const key=JSON.stringify([trackContext,notes]);
+ if(!scene&&readings.has(key))return readings.get(key);
+ const timeout=AbortSignal.timeout(scene?14000:18000);
  const r=await fetch('https://scent-sample-api.scent-cloud-api.workers.dev/compose',{
  method:'POST',headers:{'Content-Type':'application/json'},signal:signal?AbortSignal.any([signal,timeout]):timeout,
- body:JSON.stringify({song:trackContext,notes:plan().recipe.map(x=>x.name),scene,history})});
+ body:JSON.stringify({song:trackContext,notes,scene,history})});
  if(!r.ok)return null;
  const a=await r.json();
- if(a.story&&Array.isArray(a.prefer)&&Array.isArray(a.avoid))return a;
+ if(a.story&&Array.isArray(a.prefer)&&Array.isArray(a.avoid)){
+ if(!scene){if(readings.size>=30)readings.delete(readings.keys().next().value);readings.set(key,a)}
+ return a;
+ }
  }catch{}
  return null;
 }
@@ -143,6 +150,11 @@ async function make(song,signal){
  const blues=/blues|蓝调/i.test(genre),rock=/rock|摇滚/i.test(genre);
  if(blues)words('葡萄柚 黑胡椒 烟茶 小豆蔻 岩兰草 愈创木',.32);
  if(blues&&rock){words('葡萄柚 黑胡椒 烟茶 雪松',.44);words('雪松 烟茶',.45);parts=[28,34,38]}
+ const coverTask=(async()=>{
+ let cover='';
+ try{const r=await fetch(song.artworkUrl100.replace('100x100bb','500x500bb'),{signal:AbortSignal.any([signal,AbortSignal.timeout(4000)])});if(r.ok)cover=URL.createObjectURL(await r.blob())}catch{}
+ return cover;
+ })();
  let dims;
  try{dims=await audio(song.previewUrl,signal)}catch{}
  const sense=await task;
@@ -159,12 +171,10 @@ async function make(song,signal){
  prose='那晚我把临街的窗子开了又关。母亲问我，风这样好，关它做什么。我哪里好意思告诉她，街上那个人已经走过去了。';
  }
  if(blues&&rock&&/riding with the king/i.test(name))prose='那天穿了我最好的一套西装，坐进凯迪拉克里去。朋友问我，上哪儿？我将两只脚往前一伸，说，先绕城开一圈，叫他们看看我。';
- let cover='';
- try{const r=await fetch(song.artworkUrl100.replace('100x100bb','500x500bb'),{signal:AbortSignal.any([signal,AbortSignal.timeout(4000)])});if(r.ok)cover=URL.createObjectURL(await r.blob())}catch{}
  if(signal.aborted)throw Error('取消');
  trackContext=[artist,name,genre,album,year,chosen?.hits?.join(" "),dims?dims[0]>.25?'明亮':'柔和':''].filter(Boolean).join('，');
 
- const ai=await compose('',signal);
+ const [ai,cover]=await Promise.all([compose('',signal),coverTask]);
  if(signal.aborted)throw Error('取消');
  if(ai){
  prose=ai.story;
@@ -189,7 +199,11 @@ async function adjust(raw,old){
  const neg=/不要|去掉|不喜欢|不想|不用|别放|避开|拒绝|不加|没有|不能有|不要有|不带/;
  const pos=clauses.filter(c=>!c.includes('保留')&&!neg.test(c)&&!/少|减|太甜/.test(c)).join('，');
  const id=generation;
- const [sense,ai]=await Promise.all([sceneSense.match(pos||msg,10000),compose(msg)]);
+ const simple=clauses.length>0&&clauses.every(c=>{
+ const target=c.trim().replace(/^(?:请|帮我)?(?:不要|去掉|不喜欢|不想要|别放|不加|保留|再加|加一点|多一点|少一点|减少|增加)/,'').replace(/(?:不变|少一点|多一点|一点|一些|了|吧|！|!)$/,'');
+ return target!==c.trim()&&(['前调','中调','后调'].includes(target)&&/保留|不变/.test(c)||scentLibrary.some(x=>x.name===target)||groups.some(([re])=>re.exec(target)?.[0]===target));
+ });
+ const [sense,ai]=await Promise.all([sceneSense.match(pos||msg,10000),simple?null:compose(msg)]);
  if(id!==generation)throw Error('取消');
  const snapshot=[scores.slice(),new Set(banned),new Map(locked)];
  let selected=sense.ranked.filter(x=>x.hits.length&&pos&&x.hits.some(w=>pos.includes(w))).slice(0,3);
@@ -233,10 +247,10 @@ async function adjust(raw,old){
  added.push(...diff.slice(0,3).map(x=>x.name));
  const note=added[0]||p.notes[1];
  const detail=scentLibrary.find(x=>x.name===note).note;
- const line=ai?.story||story||detail;
+ const line=simple?'':ai?.story||story||detail;
  lastStory=line;
  const excluded=previous.recipe.map(x=>x.name).filter(n=>banned.has(n));
- p.prose=line+'\n'+(excluded.length?'这回把'+excluded.join('、')+'拿掉了。':'')+(added.length?'我添了'+added.join('、').replace(/、([^、]+)$/,'和$1')+'。':JSON.stringify(previous.recipe)===JSON.stringify(p.recipe)?'这一版的分量照旧。':'分量也跟着调了调。');
+ p.prose=(line?line+'\n':'')+(excluded.length?'这回把'+excluded.join('、')+'拿掉了。':'')+(added.length?'我添了'+added.join('、').replace(/、([^、]+)$/,'和$1')+'。':JSON.stringify(previous.recipe)===JSON.stringify(p.recipe)?'这一版的分量照旧。':'分量也跟着调了调。');
  return p;
 }
 return {search,make,adjust}
