@@ -17,7 +17,7 @@ function plan(){
  });
  return {recipe,notes,generated:true,analysisVersion:6};
 }
-async function audio(url,signal){
+async function measureAudio(url,signal){
  if(!url||!/^https:\/\/[\w.-]+\.itunes\.apple\.com\//.test(url))return;
  const r=await fetch(url,{signal:AbortSignal.any([signal,AbortSignal.timeout(3000)])});
  if(!r.ok)return;
@@ -40,6 +40,19 @@ async function audio(url,signal){
  const attacks=hits/(vol.length*.02);
  const clamp=v=>Math.max(-1,Math.min(1,v));
  const dims=[clamp((hf/total-.115)*8),clamp((bass/total-.37)*4),clamp((attacks-3)*.34),clamp((quantile(.9)-quantile(.1)-1)*.95)];
+ return dims;
+}
+async function audio(url,signal){
+ if(!url)return;
+ const key='scent.sound.v1.'+url.split('?')[0];
+ let dims;
+ try{dims=JSON.parse(sessionStorage.getItem(key))}catch{}
+ if(!Array.isArray(dims)||dims.length!==4||!dims.every(v=>Number.isFinite(v)&&Math.abs(v)<=1)){
+   dims=await measureAudio(url,signal);
+   if(!dims||signal.aborted)return;
+   try{sessionStorage.setItem(key,JSON.stringify(dims))}catch{}
+ }
+ if(signal.aborted)return;
  const [light,body,pulse,contrast]=dims;
  words(axes[0][light>0?0:1],Math.abs(light)*.28);
  if(pulse<.22&&body>0)words('黑胡椒 生姜',-.1);

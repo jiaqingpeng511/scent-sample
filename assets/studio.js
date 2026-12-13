@@ -1039,16 +1039,26 @@ const studioOpen = (() => {
     });
   }
   source.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();run.click()}};
-  source.oninput=()=>{if(request){start();source.setSelectionRange(source.value.length,source.value.length)}};
+  let warm;
+  source.oninput=()=>{
+    if(request){start();source.setSelectionRange(source.value.length,source.value.length)}
+    warm?.job.abort();warm=null;
+    const input=source.value.trim();
+    if(!/https?:\/\/(?:163cn\.tv|music\.apple\.com|(?:m\.)?music\.163\.com)\//i.test(input))return;
+    const job=new AbortController();
+    warm={input,job,result:window.scentPair.search(input,job.signal).catch(()=>null)};
+  };
   run.onclick=async()=>{
     const input=source.value.trim();
     if(!input){status.textContent='请输入歌名和歌手，或粘贴完整分享文字。';return}
-    const job=request=new AbortController();
+    const ready=warm?.input===input?warm:null;
+    warm=null;
+    const job=request=ready?.job||new AbortController();
     run.disabled=true;run.textContent='正在读取歌曲并调香…';status.textContent='';
     const timer=setTimeout(()=>job.abort(),100000);
     try{
 
-      const found=await window.scentPair.search(input,job.signal);
+      const found=(await ready?.result)||await window.scentPair.search(input,job.signal);
       const song=found.choices.length?await pick(found.choices,job.signal):found.song;
       const link=found.link||song.trackViewUrl||'';
       if(job!==request)return;
