@@ -55,14 +55,21 @@ async function audio(url,signal){
 const lookupCache=new Map();
 function lookup(params,signal){
  const query=JSON.stringify(params);
+ const cacheId=params.id&&'scent.recording.'+params.id;
+ if(cacheId)try{
+ const cached=JSON.parse(sessionStorage.getItem(cacheId));
+ if(cached&&Date.now()-cached.time<1800000&&cached.song.trackId===Number(params.id))return Promise.resolve([cached.song]);
+ }catch{}
  if(lookupCache.has(query))return Promise.resolve(structuredClone(lookupCache.get(query)));
  return new Promise((resolve,reject)=>{
  const key='song'+crypto.getRandomValues(new Uint32Array(2)).join('');
  const script=document.createElement('script');
  const end=()=>{clearTimeout(timer);script.remove();delete window[key];signal.removeEventListener('abort',fail)};
- const fail=()=>{end();reject(Error('未找到歌曲，请输入歌名和歌手，或选择自己调香。'))};
- const timer=setTimeout(fail,4500);signal.addEventListener('abort',fail,{once:true});
- window[key]=data=>{end();if(data.results?.length){if(lookupCache.size>=40)lookupCache.clear();lookupCache.set(query,structuredClone(data.results))}resolve(data.results||[])};
+ const fail=()=>{end();window[key]=()=>{};setTimeout(()=>delete window[key],60000);reject(Error('未找到歌曲，请输入歌名和歌手，或选择自己调香。'))};
+ const timer=setTimeout(fail,params.id?9000:4500);signal.addEventListener('abort',fail,{once:true});
+ window[key]=data=>{end();
+ if(cacheId&&data.results?.[0]?.previewUrl)try{sessionStorage.setItem(cacheId,JSON.stringify({time:Date.now(),song:data.results[0]}))}catch{}
+ if(data.results?.length){if(lookupCache.size>=40)lookupCache.clear();lookupCache.set(query,structuredClone(data.results))}resolve(data.results||[])};
  script.onerror=fail;
  script.src='https://itunes.apple.com/'+(params.id?'lookup':'search')+'?'+new URLSearchParams({...params,callback:key});
  document.head.append(script);
