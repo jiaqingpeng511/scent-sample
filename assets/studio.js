@@ -10,7 +10,7 @@ const studioOpen = (() => {
   const letter=document.querySelector('#share .letter');
   const blendName=()=>notes[0].value+'与'+notes[2].value;
   const perfumeName=()=>perfume.value.trim()||perfume.placeholder;
-  const translations=new Map([['雨后的海边','Seaside After the Rain'],['雨后','After the Rain'],['夏天的风','Summer Breeze']]);
+  const translations=new Map([['为所欲为','Whatever I Want'],['為所欲為','Whatever I Want'],['雨后的海边','Seaside After the Rain'],['雨后','After the Rain'],['夏天的风','Summer Breeze']]);
   function englishName(){
     const name=perfumeName();
     if(!/[一-鿿]/.test(name))return '';
@@ -28,23 +28,35 @@ const studioOpen = (() => {
     return translations.get(name);
   }
   const translated=el('englishPreview');
-  let titleTimer;
-  perfume.addEventListener('input',()=>{
-    clearTimeout(titleTimer);translated.textContent='';
-    titleTimer=setTimeout(showEnglish,750);
+  const englishInput=el('englishTitle');
+  let exporting=false,titleTimer,manualEnglish=false,titleRevision=0;
+  function resetEnglish(){
+    clearTimeout(titleTimer);titleRevision++;
+    englishInput.value='';manualEnglish=false;translated.textContent='';
+    el('englishField').hidden=!/[一-鿿]/.test(perfumeName())||el('previewCard').hidden;
+  }
+  englishInput.addEventListener('input',()=>{
+    clearTimeout(titleTimer);titleRevision++;manualEnglish=true;translated.textContent='';
   });
+  perfume.addEventListener('input',e=>{
+    resetEnglish();
+    if(!e.isComposing)titleTimer=setTimeout(showEnglish,750);
+  });
+  perfume.addEventListener('compositionend',()=>{clearTimeout(titleTimer);titleTimer=setTimeout(showEnglish,750)});
   async function showEnglish(){
-    const name=perfumeName(),value=englishName();
+    if(manualEnglish||englishInput.value)return englishInput.value.trim();
+    const rev=titleRevision,name=perfumeName(),value=englishName();
     if(typeof value!=='string')translated.textContent='正在翻译…';
     const title=await value;
-    if(name===perfumeName()){
-      translated.textContent=title;
-      if(!title&&/[一-鿿]/.test(name)){
-        const retry=document.createElement('button');
-        retry.type='button';retry.textContent='重新翻译';
-        retry.onclick=async()=>{if(await showEnglish())refreshDraft()};
-        translated.replaceChildren(retry);
-      }
+    if(rev!==titleRevision||name!==perfumeName()||manualEnglish)return englishInput.value.trim();
+    translated.textContent='';
+    englishInput.value=title;
+    if(title&&stage==='card'&&!restoring){stash();if(!exporting)refreshDraft()}
+    if(!title&&/[一-鿿]/.test(name)){
+      const retry=document.createElement('button');
+      retry.type='button';retry.textContent='重新翻译';
+      retry.onclick=async()=>{if(await showEnglish())refreshDraft()};
+      translated.replaceChildren(retry);
     }
     return title;
   }
@@ -588,7 +600,7 @@ const studioOpen = (() => {
       if(el('compose').hidden||el('liveDesign').hidden)return;
       let qr;
       if(track.value)try{qr=qrcode(0,'M');qr.addData(new URL(track.value).href);qr.make()}catch{qr=null}
-      const [photo,english]=await Promise.all([preparePhoto(),showEnglish()]);
+      const photo=await preparePhoto(),english=englishInput.value.trim();
       if(job!==revision||el('compose').hidden)return;
       const draft=el('draftPoster');
       draft.getContext('2d').drawImage(draw(qr,photo,english),0,0,draft.width,draft.height);
@@ -619,7 +631,8 @@ const studioOpen = (() => {
     await Promise.allSettled([loadTitleFaces(),...['100px PosterDisplay','56px Allura','500 37px PosterSans','400 49px Cormorant','38px PosterCN'].map(font=>document.fonts.load(font))]);
 
     await document.fonts.ready;
-    const job=++revision,[photo,english]=await Promise.all([preparePhoto(),showEnglish()]);
+    exporting=true;
+    const job=++revision,[photo,english]=await Promise.all([preparePhoto(),showEnglish()]).finally(()=>{exporting=false});
     if(job!==revision)return;
     draw(qr,photo,english).toBlob(blob=>{
       if(!blob){status.textContent='图片生成失败，请重试。';return}
@@ -882,7 +895,7 @@ const studioOpen = (() => {
       data:session?scentPair.snapshot():null,meta:el('analysis').textContent,
       chat:[...chat.children].filter(n=>!n.classList.contains("pending")).map(n=>[n.textContent,n.classList.contains('mine')]),
       name:songInput.value,url:track.value,notes:notes.map(n=>n.value),title:perfume.value,
-      english:typeof translations.get(perfumeName())==='string'?translations.get(perfumeName()):'',hint:perfume.placeholder,message:el('message').value,picked,variation,createdAt,
+      english:englishInput.value.trim(),hint:perfume.placeholder,message:el('message').value,picked,variation,createdAt,
       choices:['stickerSet','photoChoice','posterTheme'].map(id=>el(id).value)};
     const list=[entry,...readShelf().filter(x=>x.id!==bottleId)];
     try{
@@ -917,14 +930,14 @@ const studioOpen = (() => {
       bottleId=x.id;stage=x.stage;mixRows=x.mixRows;plan=x.plan;blend=x.blend;
       chat.replaceChildren();x.chat.forEach(([line,mine])=>paragraph(line,mine?'mine':''));
       songInput.value=x.name;perfume.value=x.title;perfume.placeholder=x.hint;el('message').value=x.message;
-      if(x.english)translations.set(perfumeName(),x.english);
+      
       notes.forEach((n,i)=>n.value=x.notes[i]);
       ['stickerSet','photoChoice','posterTheme'].forEach((id,i)=>el(id).value=x.choices[i]);
       picked=x.picked;variation=x.variation;createdAt=x.createdAt?new Date(x.createdAt):null;
       restoreMixer(mixRows,plan);
       if(stage==='card'){
         if(blend.length){showFormula(blend);form.dataset.tint=recipeTint(blend);form.querySelector('.accords').hidden=true}
-        cardStage(true);heading.textContent='Your scent';refreshDraft();
+        cardStage(true,x.english);heading.textContent='Your scent';refreshDraft();
       }else if(stage==='mix')openMixer(null,x.notes,plan);
       const rev=loadId;
       photos().then(db=>{
@@ -965,9 +978,10 @@ const studioOpen = (() => {
     status.textContent='';
     source.focus();source.select();
   }
-  function cardStage(ready){
-    clearTimeout(titleTimer);translated.textContent='';
-    if(ready){initStickers();showEnglish()}
+  function cardStage(ready,saved=''){
+    resetEnglish();
+    el('englishField').hidden=!ready||!/[一-鿿]/.test(perfumeName());
+    if(ready){initStickers();englishInput.value=saved;showEnglish()}
     for(const node of [library,el('stickerField'),el('photoField'),el('liveDesign'),el('themeField'),el('cover-tools'),el('snapshots'),perfume.parentElement,songInput.parentElement,el('message').parentElement,el('previewCard')])node.hidden=!ready;
     track.parentElement.hidden=!ready||!!session;
     el('analysis').hidden=el('consult').hidden=ready||!session;

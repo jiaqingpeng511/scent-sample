@@ -368,10 +368,11 @@ function restore(x){
 async function translate(name){
  const primary=await connect();
  if(!primary)return '';
- const signal=deadline(null,12000);
+ const signal=deadline(null,18000);
  for(const url of [primary,...routes.filter(x=>x!==primary)]){
    try{
      const r=await fetch(url,{method:'POST',credentials:'omit',signal,body:JSON.stringify({task:'translate',song:name,notes:[]})});
+     if(r.status>=500)continue;
      if(!r.ok)return '';
      return (await r.json()).english||'';
    }catch{if(signal.aborted)break}

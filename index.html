@@ -1975,7 +1975,7 @@
           <div id="stickerSlots"></div><details id="albumLibrary" hidden><summary>更换贴纸</summary><div id="albumChoices"></div><button type="button" id="clearChoices">恢复主题搭配</button></details></div>
           <label id="themeField"   hidden>拼贴主题<select id="posterTheme"><option value="auto">听凭灵感</option><option value="0">咖啡馆的午后</option><option value="1">沿着海边走走</option><option value="2">刚浇过水的花房</option></select></label>
           <div id="snapshots"  hidden aria-label="海报左下角照片"></div>
-          <label>香水名<input id="perfume-name" maxlength="24" placeholder="给这瓶香水取个名字"><small style="display:block;font-size:11px">自定义中文名由 Cloudflare AI 翻译</small><small id="englishPreview" aria-live="polite" style="display:block;font:20px Cormorant,serif;letter-spacing:.02em;text-transform:none"></small></label>
+          <label>香水名<input id="perfume-name" maxlength="24" placeholder="给这瓶香水取个名字"></label><label id="englishField" hidden>英文名<input id="englishTitle" maxlength="100" lang="en" placeholder="自动翻译，也可自行填写"><small style="display:block;font-size:11px">自定义中文名由 Cloudflare AI 翻译</small><small id="englishPreview" aria-live="polite" style="display:block;font:20px Cormorant,serif;letter-spacing:.02em;text-transform:none"></small></label>
           <label>歌名<input class="song-input" maxlength="36"></label>
           <label>歌曲链接<input id="track" type="url" maxlength="500" placeholder="https://…"></label>
           <div class="accords" role="group" aria-label="香调搭配"><input type="hidden" id="topNote"><input type="hidden" id="heartNote"><input type="hidden" id="baseNote"></div>
@@ -2215,7 +2215,7 @@
     });
   </script>
   <script src="assets/qrcode.js"></script>
-  <script src="assets/library.js"></script><script src="assets/bench.js?v=11"></script><script src="assets/photography.js"></script><script src="assets/simplify.js"></script><script src="assets/scene-map.js"></script><script src="assets/sense.js?v=93"></script><script src="assets/listen.js?v=108"></script><script src="assets/studio.js?v=108"></script><script src="assets/turn.min.js?v=10"></script><script src="assets/melt.js?v=13"></script><link rel="stylesheet" href="assets/mix.css?v=12"><script src="assets/mix.js?v=21"></script><script src="assets/idle.js?v=12"></script><script>
+  <script src="assets/library.js"></script><script src="assets/bench.js?v=11"></script><script src="assets/photography.js"></script><script src="assets/simplify.js"></script><script src="assets/scene-map.js"></script><script src="assets/sense.js?v=93"></script><script src="assets/listen.js?v=109"></script><script src="assets/studio.js?v=109"></script><script src="assets/turn.min.js?v=10"></script><script src="assets/melt.js?v=13"></script><link rel="stylesheet" href="assets/mix.css?v=12"><script src="assets/mix.js?v=21"></script><script src="assets/idle.js?v=12"></script><script>
 (() => {
   const sleeve = document.querySelector('.pressing');
   const vinyl = sleeve.querySelector('.share-disc i');
