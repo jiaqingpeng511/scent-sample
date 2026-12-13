@@ -805,23 +805,7 @@ const studioOpen = (() => {
     if(![first,middle,last].every(quality))return '';
     return `先是${first}的${quality(first)}，稍后才闻到${middle}的${quality(middle)}。留得最久的，是${last}的${quality(last)}。`;
   }
-  function songScene(data){
-    if(data.cloud&&data.prose)return data.prose;
-
-    const title=data.name.trim().replace(/[’'‘]/g,'').toLowerCase();
-    const artist=data.artist||'';
-    // Short original readings for these particular recordings only.
-    if(title==='breezin' && /^george benson$/i.test(artist))
-      return '说好只送你到街口的。偏偏一路都是绿灯，车窗又开着，风把你剥的那只橘子的香气，一阵一阵往我这里送。到了街口，我没有停车。你也没有提醒我。';
-    if(title==='晴天' && /周杰伦|周杰倫|Jay Chou/i.test(artist))
-      return '雨早停了。我用校服的两只袖子，好容易才把秋千擦干。等了你半天，腿都站酸了。那块板，倒一直空着。';
-    if(title==='七里香' && /周杰伦|周杰倫|Jay Chou/i.test(artist) && (!data.prose || /那颗麻雀|未落的泪|揉进|褶皱/.test(data.prose)))
-      return '窗台上那两只麻雀，我已经请它们吃过三顿早饭了。今天你来，见面就问，怎么，面包又烤焦了？我很不服气。今天给它们吃的，是好的那一半。';
-    if(data.analysisVersion>=3)return data.prose||blendImpression(data.notes);
-    if(data.analysisVersion===2 && data.reason && !/开头用|闻着|淡一点|到末了|底下那点|试听|歌词|音色|参数|时光|交织|仿佛/.test(data.reason))
-      return data.reason;
-    return '';
-  }
+  function songScene(data){return data.prose||''}
   function displayAdvice(data,initial){
     const recipe=data.recipe||[];
     const text=initial?songScene(data):data.prose;
@@ -1065,10 +1049,14 @@ const studioOpen = (() => {
       const data=await window.scentPair.make(song,job.signal);
       if(job===request){
         compose(data,link);
+        state.textContent='正在细听这首歌…';
         const watch=new AbortController();
-        const stop=()=>watch.abort();
+        const stop=()=>{
+          watch.abort();
+          if(session===data.session&&state.textContent==='正在细听这首歌…')state.textContent='';
+        };
         for(const event of ['pointerdown','keydown','input','click']) form.addEventListener(event,e=>{
-          if(e.target.closest('button,input,textarea,select,#song-formula'))stop();
+          if(e.target.closest('button,#song-formula')||e.type==='input')stop();
         },{capture:true,signal:watch.signal});
         const active=()=>!watch.signal.aborted&&session===data.session&&!request&&!el('compose').hidden;
         data.refine(active).then(result=>{

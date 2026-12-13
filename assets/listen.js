@@ -61,7 +61,9 @@ async function audio(url,signal){
    words('黑醋栗 无花果',body*.23);
    words(pulse>.22?'生姜 小豆蔻 雪松':light<.1?'无花果叶 白茶 檀香':'罗勒 鼠尾草 岩兰草',body*.28);
  }else words('水汽 青叶 白茶 铃兰',-body*.24);
- words(pulse>0?'青柠 生姜 粉红胡椒 罗勒 雪松':'苦橙叶 橙花 白茶 洋甘菊 白麝香',Math.abs(pulse)*.44);
+ if(pulse>0)words('青柠 生姜 粉红胡椒 罗勒 雪松',pulse*.36);
+ else if(light<-.12&&body>.1)words('黑胡椒 烟茶 岩兰草 愈创木',-pulse*.4);
+ else words('苦橙叶 白茶 柏木',-pulse*.16);
  words(contrast>0?'葡萄柚 黑胡椒 乳香 岩兰草':'佛手柑 无花果叶 鼠尾草 檀香',Math.abs(contrast)*.33);
  parts[0]+=Math.round(light*4+pulse*4);parts[2]+=Math.round(body*7);parts[1]=100-parts[0]-parts[2];return dims;
 }
@@ -160,7 +162,7 @@ async function search(input,signal){
 }
 let history=[],generation=0;
 const readings=new Map();
-async function compose(scene,signal){
+async function compose(scene,signal,recording={}){
  try{
  const notes=plan().recipe.map(x=>x.name);
  const key=JSON.stringify([trackContext,notes]);
@@ -168,7 +170,7 @@ async function compose(scene,signal){
  const timeout=AbortSignal.timeout(scene?14000:18000);
  const r=await fetch('https://scent-sample-api.scent-cloud-api.workers.dev/compose',{
  method:'POST',headers:{'Content-Type':'application/json'},signal:signal?AbortSignal.any([signal,timeout]):timeout,
- body:JSON.stringify({song:trackContext,notes,scene,history})});
+ body:JSON.stringify({song:trackContext,notes,scene,history,...recording})});
  if(!r.ok)return null;
  const a=await r.json();
  if(a.story&&Array.isArray(a.prefer)&&Array.isArray(a.avoid)){
@@ -203,29 +205,27 @@ async function make(song,signal){
  if(sense.used)semantic(sense.similar,dims ? .035 : .09);
  let chosen=sense.ranked.find(x=>x.hits.length);
  if(!chosen&&sense.ranked[0]?.score>.48)chosen=sense.ranked[0];
- const mood=blues&&rock?'公路':rock||/metal|punk/i.test(genre)?'摇滚':/dance|舞曲|electronic/i.test(genre)?'舞池':/jazz|爵士/i.test(genre)?'咖啡馆':/folk|民谣|country/i.test(genre)?'田野':dims?.[0]<-.25?'夜晚':dims?.[2]>.35?'旅行':'茶馆';
- const scene=chosen||sense.ranked.find(x=>x.tags.includes(mood));
  if(chosen)words(chosen.notes,dims ? .07 : .18);
- let prose=scene?.story||'';
- if(name==='望春风'&&same('陶喆',artist)){
- words('苦橙叶 橙花 白茶 柏木 白麝香',.5);words('苦橙叶 橙花 柏木',.35);
- prose='那晚我把临街的窗子开了又关。母亲问我，风这样好，关它做什么。我哪里好意思告诉她，街上那个人已经走过去了。';
- }
- if(blues&&rock&&/riding with the king/i.test(name))prose='那天穿了我最好的一套西装，坐进凯迪拉克里去。朋友问我，上哪儿？我将两只脚往前一伸，说，先绕城开一圈，叫他们看看我。';
+ const prose='';
  if(signal.aborted)throw Error('取消');
  const sound=dims?dims.map((v,i)=>[
  ['音色偏暗','音色均衡','高频明亮'],['低频轻','低频适中','低频厚实'],
- ['起音稀疏舒缓','起音适中','起音密集跳跃'],['强弱平稳','强弱适中','强弱起伏明显']
+ ['起音稀疏','起音适中','起音密集跳跃'],['强弱平稳','强弱适中','强弱起伏明显']
  ][i][v<-.22?0:v>.22?2:1]).join('、'):'';
  trackContext=[artist,name,genre,sound,album,year].filter(Boolean).join('，');
 
- const pending=compose('',signal);
+ const pending=compose('',signal,{title:name,artist});
  const cover=await coverTask;
  const id=generation;
  const refine=async active=>{
  const ai=await pending;
  if(!ai||id!==generation||signal.aborted||!active())return null;
- words(ai.prefer.join(' '),(blues&&rock) ? .08 : dims ? .14 : .22);
+ if(ai.prefer.length){
+   scores=scores.map(x=>x*.62);
+   ai.prefer.forEach((n,i)=>words(n,.95-.07*i));
+   words(ai.avoid.join(' '),-.7);
+ }
+ trackContext=[name,artist,ai.style,sound,genre,album].filter(Boolean).join('，');
  initial=scores.slice();lastStory=ai.story;
  return {...plan(),cloud:true,prose:ai.story};
  };
@@ -297,7 +297,7 @@ async function adjust(raw,old){
  added.push(...diff.slice(0,3).map(x=>x.name));
  const note=added[0]||p.notes[1];
  const detail=scentLibrary.find(x=>x.name===note).note;
- const line=simple?'':ai?.story||story||detail;
+ const line=simple?'':ai?.story||'';
  lastStory=line;
  const excluded=previous.recipe.map(x=>x.name).filter(n=>banned.has(n));
  p.prose=(line?line+'\n':'')+(excluded.length?'这回把'+excluded.join('、')+'拿掉了。':'')+(added.length?'我添了'+added.join('、').replace(/、([^、]+)$/,'和$1')+'。':JSON.stringify(previous.recipe)===JSON.stringify(p.recipe)?'这一版的分量照旧。':'分量也跟着调了调。');
