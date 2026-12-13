@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 660">
+<defs>
+<linearGradient id="metal">
+<stop stop-color="#252627"/><stop offset=".05" stop-color="#aaa"/><stop offset=".09" stop-color="#fff"/><stop offset=".22" stop-color="#c7c6c3"/><stop offset=".34" stop-color="#fff"/><stop offset=".48" stop-color="#a9aaaa"/><stop offset=".6" stop-color="#494846"/><stop offset=".71" stop-color="#171717"/><stop offset=".78" stop-color="#666"/><stop offset=".86" stop-color="#fff"/><stop offset=".93" stop-color="#999"/><stop offset="1" stop-color="#262626"/>
+</linearGradient>
+<linearGradient id="water">
+<stop stop-color="#455962"/><stop offset=".035" stop-color="#b3c8cd"/><stop offset=".09" stop-color="#627c88"/><stop offset=".18" stop-color="#9fb6bf"/><stop offset=".39" stop-color="#b5c8ce"/><stop offset=".68" stop-color="#91a9b2"/><stop offset=".88" stop-color="#718c97"/><stop offset=".95" stop-color="#49636f"/><stop offset="1" stop-color="#c0d0d6"/>
+</linearGradient>
+<linearGradient id="paper">
+<stop stop-color="#aba89f"/><stop offset=".08" stop-color="#e4e2da"/><stop offset=".25" stop-color="#faf9f4"/><stop offset=".66" stop-color="#f6f5ef"/><stop offset=".92" stop-color="#dfddd5"/><stop offset="1" stop-color="#aaa89f"/>
+</linearGradient>
+<linearGradient id="glint">
+<stop stop-color="#292929" stop-opacity=".6"/><stop offset=".012" stop-color="white"/><stop offset=".027" stop-color="#444" stop-opacity=".4"/><stop offset=".045" stop-color="white" stop-opacity=".6"/><stop offset=".075" stop-color="white" stop-opacity="0"/><stop offset=".115" stop-color="white" stop-opacity=".7"/><stop offset=".137" stop-color="white" stop-opacity=".14"/><stop offset=".25" stop-color="white" stop-opacity="0"/><stop offset=".87" stop-color="white" stop-opacity="0"/><stop offset=".91" stop-color="white" stop-opacity=".48"/><stop offset=".93" stop-color="white" stop-opacity="0"/><stop offset=".97" stop-color="#222" stop-opacity=".37"/><stop offset=".985" stop-color="white"/><stop offset="1" stop-color="#444"/>
+</linearGradient>
+<linearGradient id="base" x2="0" y2="1">
+<stop stop-color="#56646a"/><stop offset=".18" stop-color="#fafafa"/><stop offset=".32" stop-color="#acb4b6"/><stop offset=".55" stop-color="white"/><stop offset=".74" stop-color="#a2a7a8"/><stop offset=".88" stop-color="#444"/><stop offset="1" stop-color="white"/>
+</linearGradient>
+<pattern id="linen" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 0H4M0 0V4" stroke="#433f32" opacity=".18"/><path d="M2 0V4M0 2H4" stroke="white" opacity=".65"/></pattern>
+<pattern id="cord" width="100" height="6" patternUnits="userSpaceOnUse"><rect width="100" height="6" fill="url(#paper)"/><path d="M0 1H100" stroke="white"/><path d="M0 5H100" stroke="#878379"/></pattern>
+<path id="body" d="M112 176Q113 193 91 201C39 216 6 233 6 281V622Q6 649 32 652Q160 662 288 652Q314 649 314 622V281C314 233 281 216 229 201Q207 193 208 176Z"/>
+</defs>
+<use href="#body" fill="#eef1f1" stroke="#838889" stroke-width="2"/>
+<path d="M11 592H309V625Q309 649 276 650Q160 659 44 650Q11 649 11 625Z" fill="url(#base)"/>
+<path d="M17 262Q160 249 303 262V595Q303 620 277 624Q160 635 43 624Q17 620 17 595Z" fill="url(#water)"/>
+<ellipse cx="160" cy="262" rx="143" ry="7" fill="#768e99" stroke="#fff" stroke-width="2"/>
+<path d="M144 179V238Q160 260 176 238V179" fill="url(#metal)" opacity=".6"/>
+<path d="M160 234Q160 452 250 610" fill="none" stroke="#596f78" stroke-width="7" opacity=".3"/>
+<path d="M159 234Q159 452 249 610" fill="none" stroke="#fff" stroke-width="4" opacity=".42"/>
+<path d="M29 250Q48 222 113 204L133 208Q69 225 60 249Z M245 217Q290 234 295 254L277 253Z" fill="white"/>
+<path d="M16 261Q25 227 95 206M305 265Q299 228 225 206" fill="none" stroke="#7b8285" stroke-width="3"/>
+<use href="#body" fill="url(#glint)"/>
+<rect x="122" y="5" width="76" height="80" rx="5" fill="url(#metal)"/>
+<ellipse cx="160" cy="6" rx="37" ry="3" fill="#ddd" stroke="#777"/>
+<circle cx="160" cy="36" r="11" fill="#aaa" stroke="white"/><circle cx="160" cy="36" r="7" fill="#252525"/><circle cx="160" cy="36" r="3" fill="black"/>
+<rect x="110" y="77" width="100" height="40" rx="5" fill="url(#metal)" stroke="#666"/>
+<rect x="105" y="102" width="110" height="87" rx="9" fill="url(#paper)" stroke="#8a887e"/>
+<rect x="105" y="102" width="110" height="87" rx="9" fill="url(#cord)"/>
+<path d="M107 126L213 115M107 181L212 156M107 137L213 145" stroke="#aaa69b" stroke-width="7"/><path d="M107 125L213 114M107 180L212 155M107 136L213 144" stroke="#f9f8f1" stroke-width="5"/>
+<path id="label" d="M17 306Q160 316 303 306V554Q160 568 17 554Z" fill="url(#paper)" stroke="#b2afa5"/>
+<path d="M17 306Q160 316 303 306V554Q160 568 17 554Z" fill="url(#linen)"/>
+<g fill="#282723" font-family="Courier New,monospace">
+<text x="160" y="354" text-anchor="middle" font-size="30" letter-spacing="2">SCENT SAMPLE</text>
+<text x="160" y="376" text-anchor="middle" font-size="11">Music translated into fragrance</text>
+<path d="M39 394H281M39 437H281M39 478H281M39 518H281" stroke="#787771"/>
+<g x="39" font-size="11"><text x="39" y="410">Original recording</text><text x="39" y="452">Collection</text><text x="39" y="493">Provenance</text></g>
+<g font-family="Georgia,serif" font-style="italic" font-size="19"><text x="66" y="432">Shore Walk</text><text x="66" y="473">Eau de Musique</text><text x="66" y="513">Scent Sample Studio</text></g>
+<text x="160" y="543" text-anchor="middle" font-size="12" letter-spacing="1">EAU DE PARFUM · 50 ML</text>
+</g></svg>
+

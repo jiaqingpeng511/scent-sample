@@ -1,0 +1,14 @@
+#similarPerfumes{margin:18px 0 0;border-top:1px solid #d6d3cb;scroll-margin:16px;color:#302f29}
+#similarPerfumes summary{list-style:none;cursor:pointer;padding:15px 0;font:16px var(--letter)}
+#similarPerfumes summary::-webkit-details-marker{display:none}
+#similarPerfumes summary:after{content:'＋';float:right}
+#similarPerfumes[open] summary:after{content:'−'}
+#similarPerfumes article{display:grid;grid-template-columns:30% 1fr;gap:16px;padding:22px 0;border-bottom:1px solid #d6d3cb}
+#similarPerfumes img{display:block;width:100%;aspect-ratio:4/5;object-fit:contain;mix-blend-mode:multiply}
+#similarPerfumes :is(small,strong,b,em){display:block;font:14px/1.55 var(--letter)}
+#similarPerfumes small{font:12px/1.6 Georgia,serif;letter-spacing:.04em;color:#706a61}
+#similarPerfumes strong{font:23px/1.15 Georgia,serif;margin:4px 0}
+#similarPerfumes em{color:#526345;margin:9px 0}
+#similarPerfumes p{font:13px/1.7 var(--sans);margin:0;max-width:none;color:#69645b}
+#similarPerfumes a{display:block;color:inherit;font-size:13px;text-underline-offset:4px;margin-top:10px}
+@media(max-width:480px){#similarPerfumes article{gap:10px}#similarPerfumes strong{font-size:19px}}

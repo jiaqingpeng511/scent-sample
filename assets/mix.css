@@ -1,0 +1,136 @@
+#lab{margin:auto;padding:0;width:min(900px,96vw);max-width:none;max-height:94dvh;border:0;background:#fcfbf8;color:#292823;font:14px/1.6 Georgia,"Microsoft YaHei",sans-serif;overflow:auto}
+#lab::backdrop{background:#17191573;backdrop-filter:blur(7px)}
+#lab [hidden],#studio[data-tint] .accords{display:none!important}
+#lab header,#lab footer,#lab nav,#labEnd,#ratios,.dose{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#lab header{position:sticky;top:0;z-index:3;background:#fcfbf8;border-bottom:1px solid #ddd9cf;padding:7px 24px;font-size:12px;letter-spacing:2px}
+#lab button{background:none;color:inherit;border:none;font:inherit;cursor:pointer;padding:7px 0}
+#lab button:disabled{opacity:.35;cursor:default}
+#lab #leaveLab{font:26px Georgia;width:36px}
+.labGrid{display:grid;grid-template-columns:44% 56%}
+.labStage{display:grid;justify-items:center;align-content:center;background:radial-gradient(ellipse at 40% 44%,#fff,#e7e5df);padding:16px}
+#scene{position:relative;height:460px;width:100%;max-width:350px}
+#scene canvas{position:absolute;width:186px;height:auto;top:0;left:50%;translate:-50% 0;z-index:1}
+#weight{margin-top:14px;letter-spacing:1px}
+.labControls{padding:28px 34px;min-width:0}
+#lab nav button{font-size:19px;flex:1;border-bottom:1px solid #dedbd3}
+#lab nav [aria-pressed=true]{border-bottom:2px solid}
+#lab p,#adviceLab,#labMsg{font-size:12px;color:#69665d;margin:13px 0}
+#lab select,#lab input{background:transparent;border:1px solid #ccc7bb;border-radius:0;color:inherit;padding:11px;font:16px Georgia,sans-serif;width:100%;min-width:0}
+.dose{margin:12px 0}
+#lab #addLab,#lab #blendLab,#lab #cardLab{background:#282923;color:white;padding:12px 20px;min-width:43%}
+#ratios{border-block:1px solid #d7d5cf;padding:6px 0}
+#ledger{height:138px;overflow:auto}
+#ledger button{display:flex;align-items:center;width:100%;font-size:13px;gap:8px}
+#ledger i{width:10px;height:10px;border-radius:50%}
+#ledger span{margin-left:auto}
+#lab h2{font:32px Georgia,var(--letter);margin:12px 0}
+@media(max-width:700px){
+.labGrid{display:block}.labStage{padding:6px;grid-template-columns:43% 57%;grid-template-rows:1fr 1fr}
+#lab #scene,#lab.done #scene{height:460px;width:320px;scale:.45;grid-row:1/3;margin:-124px 0}
+#weight{align-self:end;font-size:12px}
+#lab #linkSong{align-self:start;font-size:12px}
+.labControls{padding:12px 18px}#ledger{height:112px}#lab header{padding:1px 14px}
+#lab p,#adviceLab,#labMsg{margin:8px 0}
+}
+@media(prefers-reduced-motion:reduce){#lab *{animation:none;transition:none}}
+
+#lab #exportLab{text-decoration:underline} #lab.pouring .labControls{pointer-events:none}
+#flask{position:absolute;width:177.6px;height:307.2px;left:50%;translate:-50%;top:140px;filter:drop-shadow(5px 10px 7px #39291920)}
+#flask svg{width:100%;height:100%;overflow:visible}
+#lab:not(.done) #flask g[clip-path*="cap-"]{transform:translate(335px,552px)}
+#lab.done #flask{transform:translateY(-72px);transition:transform .72s}
+.labStage{min-width:0;overflow:hidden}
+@media(max-width:700px){#lab #scene{justify-self:center}.labStage{grid-template-columns:46% 54%}}
+#measureGlass{position:absolute;top:0;left:50%;margin-left:-180px;width:360px;height:215px;overflow:visible;color:var(--drop);pointer-events:none}
+#inTube{position:absolute;top:82px;left:calc(50% + 46px);font:12px Georgia,serif;letter-spacing:.5px;color:#65615b;white-space:nowrap}
+.melting #measureGlass,.melting #inTube{display:none}
+@media(prefers-reduced-motion:no-preference){
+ #lab:not(.pouring) #measureGlass{animation:labDrift 3.6s ease-in-out infinite}
+ @keyframes labDrift{0%,100%{transform:translateY(0)}25%{transform:translateY(-12px)}75%{transform:translateY(12px)}}
+}
+
+#blendSample{display:flex;align-items:center;gap:10px;font:12px Georgia,serif;letter-spacing:1px;margin:9px 0}
+#blendSample i{width:54px;height:13px;border-radius:1px;box-shadow:inset 0 0 0 1px #0001}
+
+#lab header span{font:19px Georgia,"Songti SC",SimSun,serif;letter-spacing:3px}
+#lab nav{margin-bottom:22px}
+#lab nav button{font:17px Georgia,"Songti SC",SimSun,serif;padding-bottom:13px}
+#lab #adviceLab:empty,#lab #labMsg:empty{display:none}
+#lab #ratios{margin-top:18px}
+#lab footer,#labEnd{border-top:1px solid #dedbd3;padding-top:17px}
+#lab #blendSample{margin-top:20px;color:#716e66}
+#lab #linkSong{text-decoration:underline;text-underline-offset:5px;text-decoration-color:#a6a198}
+#lab #weight{font-size:13px;letter-spacing:.5px}
+@media(max-width:700px){#lab nav{margin-bottom:12px}#lab #ratios,#lab #blendSample{margin-top:10px}#lab footer,#labEnd{padding-top:10px}}
+
+#lab.melting:not(.done) .labGrid{display:block}
+#lab.melting:not(.done) :is(.labControls,#weight,#linkSong){display:none}
+#lab.melting:not(.done) .labStage{display:grid;grid-template:1fr/1fr;place-items:center;height:min(74dvh,660px);padding:0}
+#lab.melting:not(.done) #scene{grid-row:1;margin:0;width:320px;height:460px;scale:min(1.35,calc(70dvh / 460px),calc(92vw / 320px));align-self:center}
+#lab.melting:not(.done) #scene canvas{display:block;opacity:1;visibility:visible}
+
+#lab #skipLab{display:none;margin-left:auto;padding:8px 12px;font:italic 20px/1.3 Cormorant,Georgia,serif;color:#625c52}
+#lab.melting:not(.done) #skipLab{display:block}
+#lab #skipLab:hover{color:#191713}
+#labModes,#moods{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;background:#efede6;padding:4px;margin-bottom:14px}
+#labModes [aria-pressed=true]{background:#fff;box-shadow:0 1px 4px #342b1714}
+#moods{grid-template-columns:repeat(3,1fr);background:none;padding:0;gap:6px}
+#lab #moods button{border:1px solid #dad6cb;font-size:13px}
+#lab #moods button:hover,#lab .quickRow button:hover{background:#eeebe3}
+#lab.quick :is(#measureGlass,#inTube){display:none}
+#lab.quick #flask{top:76px}
+#lab.quick #ledger{height:clamp(160px,29dvh,290px);scrollbar-width:thin}
+#lab .quickRow{display:grid;grid-template-columns:10px minmax(0,1fr) 32px 54px 16px 32px 28px;align-items:center;border-bottom:1px solid #ebe8df;font-size:13px}
+#lab .quickRow :is(input,select){border:0;padding:9px 3px;font-size:13px;appearance:textfield}
+#lab .quickRow input{text-align:center;background:#f2f0eb;padding:5px 0}
+.quickRow input::-webkit-inner-spin-button{appearance:none}
+#lab .quickRow button{font-size:18px;justify-content:center}
+#lab footer{gap:5px;font-size:13px}
+#lab #blendLab{min-width:0;padding:11px 16px}
+#studio #song-formula .adoptWrap button{width:100%;background:#292923;color:white;padding:11px}
+@media(max-width:700px){
+ #lab.quick #scene{scale:.36;margin:-161px 0}
+ #lab.quick #ledger{height:clamp(140px,25dvh,240px)}
+ #labModes,#moods{margin-bottom:8px}
+ #lab footer{font-size:12px}
+ #lab #blendLab{padding:10px}
+}
+#lab.hand .labControls{padding:16px 24px}
+#lab.hand :is(nav,#labModes){margin-bottom:8px}
+#lab.hand nav button{font-size:15px;padding:4px}
+#botanicsLab,#doseSteps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+#botanicsLab{position:relative;max-height:156px;overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain}
+#lab #botanicsLab button,#lab #doseSteps button{font-size:12px;padding:5px 0;border:1px solid transparent}
+#lab #botanicsLab button{min-height:36px;background:#f4f2ed;font-size:13px}
+@media(max-width:400px){#botanicsLab{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#lab :is(#botanicsLab,#doseSteps) button:hover{background:#efede6}
+#lab :is(#botanicsLab,#doseSteps) button[aria-pressed=true]{background:#ebe9df;border-color:#908975}
+#doseSteps{margin-top:10px}
+#lab #doseSteps button{border-color:#dedbd3;font-size:14px}
+#lab .dose{gap:5px;margin:8px 0}
+#lab .dose input{padding:8px 0;text-align:center;appearance:textfield}
+#grams::-webkit-inner-spin-button{appearance:none}
+#lab .dose button{flex:none;width:32px;font-size:19px}
+#lab #addLab{touch-action:none;user-select:none;width:46%;padding:11px 0;font-size:14px}
+#lab.pouring #addLab{pointer-events:auto}
+#spaceLab{display:flex;align-items:center;justify-content:space-between;font-size:13px}
+#lab #fillLab{text-decoration:underline;text-underline-offset:4px}
+#lab.hand :is(#adviceLab,#ratios,#blendSample,#labMsg){margin:4px 0}
+#lab.hand #blendSample{display:none}
+#lab.hand #ratios{padding:0}
+#lab.hand #ledger{height:clamp(105px,17vh,168px);scrollbar-width:thin}
+.handRow{display:grid;grid-template-columns:1fr 36px 76px 36px 32px;align-items:center;text-align:center;border-bottom:1px solid #eeeae2}
+#lab .handRow button{justify-content:center;font-size:17px;padding:4px}
+#lab .handRow button:first-child{justify-content:start;font-size:13px;padding:1px 8px}
+#lab footer{flex-wrap:wrap;padding-top:8px}
+#lab.hand footer{pointer-events:auto}
+#lab.pouring footer{pointer-events:none}
+@media(max-width:700px){
+ #lab.hand .labControls{padding:10px 14px}
+ #lab.hand #scene{scale:.35;margin:-146px 0}
+ #lab.hand #addLab{font-size:12px}
+ #lab.hand #blendLab{width:100%}
+ #lab.hand #ledger{height:112px}
+ #lab.hand .dose button{width:27px}
+ #lab.hand #addLab{width:46%}
+}

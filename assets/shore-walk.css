@@ -1,0 +1,10 @@
+/* Separate windows onto the same 1448 × 1086 print sheet. */
+.shore .sleeve, .bottle-sticker .mini-cover {
+  background: url("shore-walk.png") 19.66% 3.64% / 288.45% 225.78% no-repeat;
+}
+.shore .vinyl-disc {
+  background: url("shore-walk.png") 77.05% 3.31% / 306.13% 225.31% no-repeat;
+  box-shadow: 0 18px 32px #16293138;
+}
+.shore .vinyl-disc::before, .shore .vinyl-disc::after,
+.shore .sleeve::before, .bottle-sticker .mini-cover::before { content: none; }
